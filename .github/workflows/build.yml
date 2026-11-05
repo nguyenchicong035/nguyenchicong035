@@ -42,10 +42,10 @@ jobs:
       - name: Tu kiem tra tren Windows that
         shell: pwsh
         run: |
-          & dist/CA05_MaHoa/CA05_MaHoa.exe --selftest selftest.txt
-          $code = $LASTEXITCODE
-          if (Test-Path selftest.txt) { Get-Content selftest.txt }
-          if ($code -ne 0) { throw "Tu kiem tra that bai (ma thoat $code)" }
+          # App la WinExe (GUI) -> phai Start-Process -Wait de cho chay xong va lay dung ma thoat
+          $p = Start-Process -FilePath "dist/CA05_MaHoa/CA05_MaHoa.exe" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
+          if (Test-Path selftest.txt) { Get-Content selftest.txt } else { throw "Khong tao duoc selftest.txt (app khong chay)" }
+          if ($p.ExitCode -ne 0) { throw "Tu kiem tra that bai (ma thoat $($p.ExitCode))" }
 
       - name: Nen goi phat hanh
         shell: pwsh
