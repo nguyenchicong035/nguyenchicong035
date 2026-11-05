@@ -1,0 +1,41 @@
+CA05 MÃ HÓA – MÃ HÓA TỆP ĐẦU CUỐI
+Tác giả: Nguyễn Chí Công – Hotline 0333532607 – Email nguyenchicong035@gmail.com
+
+1. CÀI ĐẶT
+   - Giải nén thư mục CA05_MaHoa ra máy (ví dụ C:\CA05_MaHoa).
+   - Bấm đúp CA05_MaHoa.exe. Không cần cài .NET hay phần mềm nào khác.
+   - Lần đầu chạy: đặt MẬT KHẨU ĐĂNG NHẬP cho phần mềm. Mật khẩu này gắn với máy tính hiện tại;
+     chép phần mềm sang máy khác thì đặt lại mật khẩu mới trên máy đó.
+
+2. MÃ HÓA / GIẢI MÃ TỆP  (trang "Tệp & Mã hóa")
+   - Duyệt thư mục như File Explorer (cây thư mục bên trái, danh sách tệp + dung lượng bên phải).
+   - Chọn một hoặc nhiều tệp -> bấm "Mã hóa" -> đặt mật khẩu cho tệp (có nút tạo mật khẩu mạnh).
+     Tệp mã hóa có đuôi .ca05enc. Có thể tích "Xóa tệp gốc sau khi mã hóa".
+   - Chọn tệp .ca05enc -> "Giải mã" -> nhập đúng mật khẩu -> tệp gốc được khôi phục.
+   - Sao chép / Cắt / Dán / Đổi tên / Xóa / Thư mục mới: dùng nút hoặc phím tắt
+     (Ctrl+C, Ctrl+X, Ctrl+V, F2, Delete, F5).
+
+   ❗ QUAN TRỌNG: Mã hóa đầu cuối KHÔNG có cửa hậu. QUÊN MẬT KHẨU = KHÔNG mở lại được tệp.
+     Hãy lưu mật khẩu ở nơi an toàn. Tệp đã mã hóa mở được trên MỌI máy nếu nhập đúng mật khẩu.
+
+3. DỌN DUNG LƯỢNG  (trang "Dọn dung lượng")
+   - Chọn thư mục (hoặc cả ổ đĩa) -> "Quét dung lượng".
+   - Xem phân loại theo nhóm (hình ảnh, video, tài liệu, tệp nén, bộ cài, tệp rác...) và biểu đồ dung lượng.
+   - Lọc theo: nhóm, định dạng (.mp4, .zip...), mức dung lượng (trên 1GB, 100MB–1GB...), hoặc "chỉ tệp rác".
+   - Danh sách sắp theo tệp lớn nhất. Tích chọn tệp -> "Xóa mục đã chọn" để giải phóng chỗ.
+   - "Chọn tất cả tệp rác" tự tích các tệp tạm / bộ đệm / nhật ký / sao lưu an toàn để xóa.
+     (Hãy xem lại trước khi xóa; xóa là vĩnh viễn.)
+
+4. LỊCH SỬ & BÁO CÁO  (trang "Lịch sử & Báo cáo")
+   - Xem lại đã mã hóa / giải mã tệp nào, lúc nào, kết quả ra sao (tìm theo tên tệp).
+   - "Xuất báo cáo HTML" hoặc "Xuất Excel (CSV)" để lưu / in báo cáo. Báo cáo lưu ở Documents\CA05_MaHoa.
+
+5. MẬT KHẨU
+   - "⚙ Tạo mật khẩu": tạo mật khẩu ngẫu nhiên mạnh (chọn độ dài, nhóm ký tự), sao chép để dùng.
+   - "Đổi mật khẩu": đổi mật khẩu đăng nhập phần mềm.
+   - "🔒 Khóa": khóa màn hình, phải nhập lại mật khẩu để tiếp tục.
+
+6. BẢO MẬT
+   - Mã hóa AES-256-GCM (có xác thực chống sửa đổi), khóa dẫn xuất từ mật khẩu bằng Argon2id (chống dò mật khẩu).
+   - Phần mềm không gửi gì lên mạng; không lưu mật khẩu hay nội dung tệp. Nhật ký chỉ ghi tên tệp và thời gian.
+   - Mã của phần mềm được làm rối (chống dịch ngược) và có kiểm tra chống gỡ lỗi.

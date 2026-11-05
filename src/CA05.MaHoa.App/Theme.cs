@@ -1,0 +1,145 @@
+using System.Drawing.Drawing2D;
+using System.Reflection;
+
+namespace CA05.MaHoa.App;
+
+/// <summary>Màu sắc, phông chữ và các điều khiển dùng chung – theo logo An ninh mạng (navy / teal / vàng).</summary>
+internal static class Theme
+{
+    public static readonly Color Navy = FromHex("#1F3D55");
+    public static readonly Color NavyDark = FromHex("#152F43");
+    public static readonly Color Teal = FromHex("#13697A");
+    public static readonly Color TealDark = FromHex("#0E5160");
+    public static readonly Color Gold = FromHex("#E3B341");
+    public static readonly Color Bg = FromHex("#EFF3F5");
+    public static readonly Color Card = Color.White;
+    public static readonly Color Line = FromHex("#D9E1E6");
+    public static readonly Color Muted = FromHex("#6B7A86");
+    public static readonly Color Text = FromHex("#1D2A33");
+    public static readonly Color Sidebar = FromHex("#F7F9FA");
+    public static readonly Color Ok = FromHex("#2E9E5B");
+    public static readonly Color Warn = FromHex("#E08A1E");
+    public static readonly Color Bad = FromHex("#C62828");
+    public static readonly Color Red = FromHex("#D9473A");
+
+    public const string FontName = "Segoe UI";
+    public static Font F(float size, FontStyle style = FontStyle.Regular) => new(FontName, size, style);
+
+    public static Color FromHex(string hex)
+    {
+        hex = hex.TrimStart('#');
+        return Color.FromArgb(
+            Convert.ToInt32(hex.Substring(0, 2), 16),
+            Convert.ToInt32(hex.Substring(2, 2), 16),
+            Convert.ToInt32(hex.Substring(4, 2), 16));
+    }
+
+    private static Image? _logo;
+    public static Image? Logo => _logo ??= LoadEmbedded("logo.png");
+    private static Icon? _icon;
+    public static Icon? AppIcon => _icon ??= LoadIcon("app.ico");
+
+    private static Image? LoadEmbedded(string name)
+    {
+        try
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            string? res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(name, StringComparison.OrdinalIgnoreCase));
+            if (res == null) return null;
+            using var s = asm.GetManifestResourceStream(res);
+            return s == null ? null : Image.FromStream(s);
+        }
+        catch { return null; }
+    }
+
+    private static Icon? LoadIcon(string name)
+    {
+        try
+        {
+            var asm = Assembly.GetExecutingAssembly();
+            string? res = asm.GetManifestResourceNames().FirstOrDefault(n => n.EndsWith(name, StringComparison.OrdinalIgnoreCase));
+            if (res == null) return null;
+            using var s = asm.GetManifestResourceStream(res);
+            return s == null ? null : new Icon(s);
+        }
+        catch { return null; }
+    }
+}
+
+/// <summary>Nút bo góc, phẳng, đổi màu khi rê chuột – kiểu hiện đại.</summary>
+internal sealed class ThemeButton : Button
+{
+    public Color BaseColor { get; set; } = Theme.Teal;
+    public Color HoverColor { get; set; } = Theme.TealDark;
+    public int Radius { get; set; } = 8;
+    private bool _hover;
+
+    public ThemeButton()
+    {
+        FlatStyle = FlatStyle.Flat;
+        FlatAppearance.BorderSize = 0;
+        ForeColor = Color.White;
+        BackColor = Theme.Teal;
+        Font = Theme.F(10f, FontStyle.Bold);
+        Cursor = Cursors.Hand;
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        MouseEnter += (_, _) => { _hover = true; Invalidate(); };
+        MouseLeave += (_, _) => { _hover = false; Invalidate(); };
+    }
+
+    public static ThemeButton Make(string text, Color baseColor, Color hover, int w = 0, int h = 38)
+    {
+        var b = new ThemeButton { Text = text, BaseColor = baseColor, HoverColor = hover, Height = h };
+        if (w > 0) b.Width = w;
+        return b;
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? Theme.Bg);
+        Color fill = !Enabled ? Color.FromArgb(180, BaseColor) : _hover ? HoverColor : BaseColor;
+        using var path = Rounded(ClientRectangle, Radius);
+        using var brush = new SolidBrush(fill);
+        g.FillPath(brush, path);
+        TextRenderer.DrawText(g, Text, Font, ClientRectangle, ForeColor,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+    }
+
+    public static GraphicsPath Rounded(Rectangle r, int radius)
+    {
+        int d = radius * 2;
+        var p = new GraphicsPath();
+        if (d <= 0) { p.AddRectangle(r); return p; }
+        p.AddArc(r.X, r.Y, d, d, 180, 90);
+        p.AddArc(r.Right - d - 1, r.Y, d, d, 270, 90);
+        p.AddArc(r.Right - d - 1, r.Bottom - d - 1, d, d, 0, 90);
+        p.AddArc(r.X, r.Bottom - d - 1, d, d, 90, 90);
+        p.CloseFigure();
+        return p;
+    }
+}
+
+/// <summary>Tấm nền bo góc có viền nhẹ (thẻ "card").</summary>
+internal sealed class CardPanel : Panel
+{
+    public int Radius { get; set; } = 10;
+    public CardPanel()
+    {
+        BackColor = Theme.Card;
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+    }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.Clear(Parent?.BackColor ?? Theme.Bg);
+        var r = new Rectangle(0, 0, Width - 1, Height - 1);
+        using var path = ThemeButton.Rounded(r, Radius);
+        using var fill = new SolidBrush(BackColor);
+        using var pen = new Pen(Theme.Line);
+        g.FillPath(fill, path);
+        g.DrawPath(pen, path);
+    }
+}

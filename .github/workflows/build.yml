@@ -1,0 +1,72 @@
+name: Build & Release
+
+# Kiểm thử, đóng gói CA05 Mã hóa (chạy không cần cài .NET), làm rối mã chính, tự kiểm tra trên Windows,
+# rồi phát hành. Phát hành: Releases -> Draft a new release -> tạo tag v1.0.0 (khớp <Version> trong csproj).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Kiem thu loi ma hoa
+        run: dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
+
+      - name: Dong goi (thu muc chay doc lap, mot thu muc)
+        run: >
+          dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=false -o dist/CA05_MaHoa
+
+      - name: Lam roi ma chinh (chong dich nguoc)
+        shell: pwsh
+        run: |
+          dotnet tool install --global Obfuscar.GlobalTool
+          obfuscar.console build/obfuscar.xml
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist/_obf/CA05_MaHoa.dll)) { throw "Lam roi ma khong thanh cong" }
+          Copy-Item dist/_obf/CA05_MaHoa.dll dist/CA05_MaHoa/CA05_MaHoa.dll -Force
+          Remove-Item dist/_obf -Recurse -Force
+
+      - name: Tu kiem tra tren Windows that
+        shell: pwsh
+        run: |
+          & dist/CA05_MaHoa/CA05_MaHoa.exe --selftest selftest.txt
+          $code = $LASTEXITCODE
+          if (Test-Path selftest.txt) { Get-Content selftest.txt }
+          if ($code -ne 0) { throw "Tu kiem tra that bai (ma thoat $code)" }
+
+      - name: Nen goi phat hanh
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -Pattern '<Version>(.*?)</Version>').Matches[0].Groups[1].Value
+          Copy-Item MaHoa/HUONG_DAN.txt dist/CA05_MaHoa/HUONG_DAN.txt -ErrorAction SilentlyContinue
+          Copy-Item HUONG_DAN.txt dist/CA05_MaHoa/HUONG_DAN.txt -ErrorAction SilentlyContinue
+          Compress-Archive -Path dist/CA05_MaHoa -DestinationPath "dist/CA05_MaHoa_v$v.zip" -Force
+          (Get-FileHash "dist/CA05_MaHoa_v$v.zip" -Algorithm SHA256).Hash | Out-File "dist/CA05_MaHoa_v$v.zip.sha256" -Encoding ascii
+          "CA05_MAHOA_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CA05_MaHoa_Windows
+          path: dist/CA05_MaHoa_v*.zip*
+
+      - name: Phat hanh
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/CA05_MaHoa_v*.zip
+            dist/CA05_MaHoa_v*.zip.sha256
+          generate_release_notes: true

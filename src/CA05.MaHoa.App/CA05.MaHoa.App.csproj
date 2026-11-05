@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>CA05_MaHoa</AssemblyName>
+    <RootNamespace>CA05.MaHoa.App</RootNamespace>
+    <Product>CA05 Mã hóa</Product>
+    <Company>Nguyễn Chí Công</Company>
+    <AssemblyTitle>CA05 Mã hóa - Mã hóa tệp đầu cuối</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Khó dịch ngược hơn: không kèm ký hiệu gỡ lỗi, biên dịch tất định -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CA05.MaHoa.Core\CA05.MaHoa.Core.csproj" />
+    <!-- DPAPI: gắn mật khẩu đăng nhập với máy + tài khoản Windows -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="logo.png"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+    <EmbeddedResource Include="logo.png" />
+    <EmbeddedResource Include="app.ico" />
+  </ItemGroup>
+
+</Project>

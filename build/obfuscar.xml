@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- Làm rối mã (Obfuscar): đổi tên lớp/hàm/trường nội bộ và ẩn chuỗi ký tự trong CA05_MaHoa.dll,
+     giúp phần mềm khó bị đọc lại mã nguồn. Chỉ áp dụng cho mã của phần mềm, không đụng tới thư viện .NET.
+     Đọc từ thư mục đã đóng gói, ghi ra _obf; GitHub Actions chép bản đã làm rối đè lên bản gốc. -->
+<Obfuscator>
+  <Var name="InPath" value="dist\CA05_MaHoa" />
+  <Var name="OutPath" value="dist\_obf" />
+  <Var name="KeepPublicApi" value="true" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="RenameProperties" value="true" />
+  <Var name="RenameEvents" value="true" />
+  <Var name="RenameFields" value="true" />
+  <Var name="UseUnicodeNames" value="false" />
+  <Var name="HideStrings" value="true" />
+  <Var name="OptimizeMethods" value="true" />
+  <Module file="$(InPath)\CA05_MaHoa.dll" />
+</Obfuscator>

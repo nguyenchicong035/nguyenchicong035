@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{018E508A-5EB7-492B-81C5-19387360F178}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CA05.MaHoa.Core", "src\CA05.MaHoa.Core\CA05.MaHoa.Core.csproj", "{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{3419C595-D30C-4A4F-8095-8B648D03510A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CA05.MaHoa.Core.Tests", "tests\CA05.MaHoa.Core.Tests\CA05.MaHoa.Core.Tests.csproj", "{44E98838-8914-4669-9B94-838B67EFA577}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{44E98838-8914-4669-9B94-838B67EFA577}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{44E98838-8914-4669-9B94-838B67EFA577}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{44E98838-8914-4669-9B94-838B67EFA577}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{44E98838-8914-4669-9B94-838B67EFA577}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{E66F7FFC-2DAA-43F1-BA86-A6A34BFD79C9} = {018E508A-5EB7-492B-81C5-19387360F178}
+		{44E98838-8914-4669-9B94-838B67EFA577} = {3419C595-D30C-4A4F-8095-8B648D03510A}
+	EndGlobalSection
+EndGlobal

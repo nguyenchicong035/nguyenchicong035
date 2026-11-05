@@ -1,0 +1,203 @@
+using CA05.MaHoa.Core;
+
+namespace CA05.MaHoa.App;
+
+/// <summary>Màn hình đăng nhập: lần đầu đặt mật khẩu chính, các lần sau đăng nhập.</summary>
+internal sealed class LoginForm : Form
+{
+    private bool _setup;
+    private PasswordBox _pw = null!;
+    private PasswordBox _confirm = null!;
+    private Label _confirmLabel = null!;
+    private ThemeButton _go = null!;
+    private Label _hint = null!;
+    private LinkLabel _reset = null!;
+    private int _attempts;
+
+    public LoginForm()
+    {
+        Text = "CA05 Mã hóa – Đăng nhập";
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = false;
+        MinimizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        ClientSize = new Size(760, 440);
+        BackColor = Theme.Bg;
+        Icon = Theme.AppIcon;
+        Font = Theme.F(10f);
+        BuildChrome();
+        SetMode(!MasterPassword.IsConfigured);
+        AcceptButton = _go;
+    }
+
+    private void BuildChrome()
+    {
+        // Cột trái màu navy có logo
+        var left = new Panel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
+        Controls.Add(left);
+        if (Theme.Logo != null)
+        {
+            var pic = new PictureBox
+            {
+                Image = Theme.Logo,
+                SizeMode = PictureBoxSizeMode.Zoom,
+                Size = new Size(150, 200),
+                Location = new Point(75, 44),
+                BackColor = Theme.Navy,
+            };
+            left.Controls.Add(pic);
+        }
+        var brand = new Label
+        {
+            Text = "AN NINH MẠNG",
+            Font = Theme.F(13f, FontStyle.Bold),
+            ForeColor = Color.White,
+            AutoSize = false,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Dock = DockStyle.Bottom,
+            Height = 56,
+            BackColor = Theme.Navy,
+        };
+        var brand2 = new Label
+        {
+            Text = "CA05 Mã hóa tệp đầu cuối",
+            Font = Theme.F(9f),
+            ForeColor = Color.FromArgb(201, 216, 227),
+            AutoSize = false,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Dock = DockStyle.Bottom,
+            Height = 24,
+            BackColor = Theme.Navy,
+        };
+        left.Controls.Add(brand);
+        left.Controls.Add(brand2);
+    }
+
+    private void SetMode(bool setup)
+    {
+        _setup = setup;
+        foreach (Control c in Controls.OfType<Control>().Where(c => c.Tag as string == "body").ToArray())
+            Controls.Remove(c);
+
+        var body = new Panel { Location = new Point(300, 0), Size = new Size(460, 440), BackColor = Theme.Bg, Tag = "body" };
+        Controls.Add(body);
+
+        int x = 40, y = 46;
+        body.Controls.Add(new Label
+        {
+            Text = setup ? "Đặt mật khẩu chính" : "Đăng nhập",
+            Font = Theme.F(18f, FontStyle.Bold),
+            ForeColor = Theme.Navy,
+            AutoSize = true,
+            Location = new Point(x, y),
+        });
+        y += 40;
+        _hint = new Label
+        {
+            Text = setup
+                ? "Lần đầu sử dụng: đặt mật khẩu để mở phần mềm. Mật khẩu này gắn với máy tính hiện tại."
+                : "Nhập mật khẩu chính để mở phần mềm.",
+            Font = Theme.F(9f),
+            ForeColor = Theme.Muted,
+            AutoSize = false,
+            Size = new Size(380, 40),
+            Location = new Point(x, y),
+        };
+        body.Controls.Add(_hint);
+        y += 46;
+
+        body.Controls.Add(new Label { Text = "Mật khẩu", Font = Theme.F(9f, FontStyle.Bold), ForeColor = Theme.Text, AutoSize = true, Location = new Point(x, y) });
+        y += 22;
+        _pw = new PasswordBox(380) { Location = new Point(x, y) };
+        body.Controls.Add(_pw);
+        y += 42;
+
+        if (setup)
+        {
+            _pw.AttachStrength(body, new Point(x, y), 380);
+            y += 24;
+            _confirmLabel = new Label { Text = "Nhập lại mật khẩu", Font = Theme.F(9f, FontStyle.Bold), ForeColor = Theme.Text, AutoSize = true, Location = new Point(x, y) };
+            body.Controls.Add(_confirmLabel);
+            y += 22;
+            _confirm = new PasswordBox(380) { Location = new Point(x, y) };
+            body.Controls.Add(_confirm);
+            y += 48;
+        }
+        else
+        {
+            y += 8;
+        }
+
+        _go = ThemeButton.Make(setup ? "Đặt mật khẩu & vào phần mềm" : "Đăng nhập", Theme.Teal, Theme.TealDark, 380, 42);
+        _go.Location = new Point(x, y);
+        _go.Click += OnGo;
+        body.Controls.Add(_go);
+        y += 54;
+
+        _reset = new LinkLabel
+        {
+            Text = setup ? "" : "Quên mật khẩu? Đặt lại mật khẩu trên máy này",
+            Font = Theme.F(9f),
+            LinkColor = Theme.Teal,
+            AutoSize = true,
+            Location = new Point(x, y),
+            Visible = !setup,
+        };
+        _reset.LinkClicked += (_, _) => OnReset();
+        body.Controls.Add(_reset);
+
+        AcceptButton = _go;
+        _pw.Text.Focus();
+    }
+
+    private void OnGo(object? sender, EventArgs e)
+    {
+        string pw = _pw.Text.Text;
+        if (_setup)
+        {
+            if (pw.Length < 6) { Ui.Warn(this, "Mật khẩu cần ít nhất 6 ký tự."); return; }
+            if (pw != _confirm.Text.Text) { Ui.Warn(this, "Hai lần nhập mật khẩu chưa khớp."); return; }
+            var (level, _) = PasswordTools.Estimate(pw);
+            if (level <= PasswordStrength.Yeu &&
+                !Ui.Ask(this, $"Mật khẩu hiện ở mức \"{PasswordTools.StrengthText(level)}\". Nên dùng mật khẩu dài hơn.\n\nVẫn dùng mật khẩu này?"))
+                return;
+            try { MasterPassword.Set(pw); }
+            catch (Exception ex) { Ui.Error(this, "Không lưu được mật khẩu: " + ex.Message); return; }
+            DialogResult = DialogResult.OK;
+            Close();
+            return;
+        }
+
+        switch (MasterPassword.Verify(pw))
+        {
+            case MasterPassword.Result.Ok:
+                DialogResult = DialogResult.OK;
+                Close();
+                break;
+            case MasterPassword.Result.NotOnThisMachine:
+                Ui.Warn(this, "Cấu hình đăng nhập này thuộc máy tính hoặc tài khoản Windows khác.\n\n" +
+                               "Hãy đặt mật khẩu mới để dùng trên máy này. (Các tệp đã mã hóa vẫn mở được bằng mật khẩu của tệp.)");
+                MasterPassword.Reset();
+                SetMode(true);
+                break;
+            default:
+                _attempts++;
+                _pw.Text.SelectAll();
+                _pw.Text.Focus();
+                Ui.Warn(this, _attempts >= 3
+                    ? "Sai mật khẩu. Nếu quên, dùng \"Đặt lại mật khẩu trên máy này\" (các tệp đã mã hóa không bị ảnh hưởng)."
+                    : "Sai mật khẩu.");
+                break;
+        }
+    }
+
+    private void OnReset()
+    {
+        if (!Ui.Ask(this, "Đặt lại mật khẩu đăng nhập trên máy này?\n\n" +
+                          "• Các TỆP ĐÃ MÃ HÓA KHÔNG bị ảnh hưởng – vẫn mở bằng mật khẩu của từng tệp.\n" +
+                          "• Chỉ mật khẩu đăng nhập phần mềm được đặt lại."))
+            return;
+        MasterPassword.Reset();
+        SetMode(true);
+    }
+}

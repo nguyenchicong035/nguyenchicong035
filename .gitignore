@@ -1,0 +1,10 @@
+bin/
+obj/
+pub1/
+obf/
+dist/
+_obf/
+*.user
+.vs/
+TestResults/
+selftest.txt
