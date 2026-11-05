@@ -21,8 +21,11 @@ internal sealed class MainForm : Form
     private TextBox _histSearch = null!;
     private readonly ImageList _icons = new() { ColorDepth = ColorDepth.Depth32Bit, ImageSize = new Size(20, 20) };
 
-    public MainForm()
+    private readonly string[] _initialFiles;
+
+    public MainForm(string[]? initialFiles = null)
     {
+        _initialFiles = initialFiles ?? Array.Empty<string>();
         Text = "CA05 Mã hóa – Mã hóa tệp đầu cuối";
         Icon = Theme.AppIcon;
         BackColor = Theme.Bg;
@@ -31,6 +34,10 @@ internal sealed class MainForm : Form
         var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1366, 768);
         Size = new Size(Math.Min(1280, wa.Width - 40), Math.Min(800, wa.Height - 40));
         MinimumSize = new Size(980, 600);
+        AllowDrop = true;
+        DragEnter += OnDragEnter;
+        DragDrop += OnDragDrop;
+        Shown += (_, _) => { if (_initialFiles.Length > 0) HandleDropped(_initialFiles); };
         BuildIcons();
 
         var tabs = new TabControl { Dock = DockStyle.Fill, Font = Theme.F(10f, FontStyle.Bold), Padding = new Point(18, 6) };
@@ -65,15 +72,18 @@ internal sealed class MainForm : Form
         h.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(16f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(66, 8), BackColor = Theme.Navy });
         h.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối AES-256-GCM · An ninh mạng", Font = Theme.F(9f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(68, 38), BackColor = Theme.Navy });
 
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 470, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Navy, Padding = new Padding(0, 15, 10, 0) };
-        var lockBtn = ThemeButton.Make("🔒 Khóa", Theme.Red, Theme.FromHex("#B5372C"), 100, 36);
+        var flow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 640, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Navy, Padding = new Padding(0, 15, 10, 0) };
+        var lockBtn = ThemeButton.Make("🔒 Khóa", Theme.Red, Theme.FromHex("#B5372C"), 92, 36);
         lockBtn.Click += (_, _) => LockApp();
-        var chg = ThemeButton.Make("Đổi mật khẩu", Theme.Teal, Theme.TealDark, 130, 36);
+        var chg = ThemeButton.Make("Đổi mật khẩu", Theme.Teal, Theme.TealDark, 120, 36);
         chg.Click += (_, _) => ChangeMaster();
         var gen = ThemeButton.Make("⚙ Tạo mật khẩu", Theme.Gold, Theme.FromHex("#C99A2E"), 140, 36);
         gen.ForeColor = Theme.Navy;
         gen.Click += (_, _) => { using var f = new PasswordGenForm(); f.ShowDialog(this); };
-        foreach (var b in new[] { lockBtn, chg, gen }) { b.Margin = new Padding(6, 0, 0, 0); flow.Controls.Add(b); }
+        var shell = ThemeButton.Make(ShellIntegration.IsInstalled() ? "✓ Menu chuột phải" : "Menu chuột phải", Theme.Navy, Theme.NavyDark, 160, 36);
+        shell.FlatAppearance.BorderColor = Color.White; shell.FlatAppearance.BorderSize = 1;
+        shell.Click += (_, _) => ToggleShell(shell);
+        foreach (var b in new[] { lockBtn, chg, gen, shell }) { b.Margin = new Padding(6, 0, 0, 0); flow.Controls.Add(b); }
         h.Controls.Add(flow);
         return h;
     }
@@ -497,47 +507,71 @@ internal sealed class MainForm : Form
     }
 
     // ================================================================== mã hóa / giải mã
-    private void EncryptSelected()
-    {
-        var files = SelectedPaths().Where(File.Exists).ToList();
-        if (files.Count == 0) { Ui.Info(this, "Chọn một hoặc nhiều TỆP để mã hóa (thư mục chưa hỗ trợ)."); return; }
-        var already = files.Where(f => f.EndsWith(FileCrypto.Extension, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (already.Count > 0 && !Ui.Ask(this, $"{already.Count} tệp đã ở dạng mã hóa. Vẫn mã hóa thêm một lớp?"))
-            files = files.Except(already).ToList();
-        if (files.Count == 0) return;
+    private void EncryptSelected() => EncryptPaths(SelectedPaths());
 
-        using var dlg = new PasswordPromptForm(encrypt: true, files.Count);
+    private void EncryptPaths(List<string> paths)
+    {
+        var items = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        if (items.Count == 0) { Ui.Info(this, "Chọn tệp hoặc thư mục để mã hóa."); return; }
+        var already = items.Where(p => File.Exists(p) && p.EndsWith(FileCrypto.Extension, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (already.Count > 0 && !Ui.Ask(this, $"{already.Count} tệp đã ở dạng mã hóa. Vẫn mã hóa thêm một lớp?"))
+            items = items.Except(already).ToList();
+        if (items.Count == 0) return;
+
+        using var dlg = new PasswordPromptForm(encrypt: true, items.Count);
         if (dlg.ShowDialog(this) != DialogResult.OK) return;
         string pw = dlg.Password;
-        bool delOriginal = dlg.DeleteOriginal;
+        bool shred = dlg.ShredOriginal;
+        bool compress = dlg.Compress;
         string keyId = PasswordTools.Fingerprint(pw);
         int done = 0;
 
-        RunWork("Đang mã hóa", files, (file, i, report, token) =>
+        RunWork("Đang mã hóa", items, (path, i, report, token) =>
         {
-            string output = UniquePath(file + FileCrypto.Extension);
-            long size = new FileInfo(file).Length;
+            bool isDir = Directory.Exists(path);
+            string baseName = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar));
+            string folder = Path.GetDirectoryName(path.TrimEnd(Path.DirectorySeparatorChar))!;
+            string output = UniquePath(Path.Combine(folder, baseName + FileCrypto.Extension));
+            long size = isDir ? DirSize(path) : new FileInfo(path).Length;
             try
             {
-                FileCrypto.EncryptFile(file, output, pw, progress: (d, t) => report(Path.GetFileName(file), d, t), token: token);
-                if (delOriginal) File.Delete(file);
-                _history.Append(new HistoryEntry { Kind = OpKind.MaHoa, FileName = Path.GetFileName(file), Size = size, OutputName = Path.GetFileName(output), KeyId = keyId, Note = delOriginal ? "Đã xóa tệp gốc" : "" });
+                FileTask.EncryptPath(path, output, pw, compress, progress: (d, t) => report(baseName, d, t), token: token);
+                string note = string.Join(" · ", new[] { isDir ? "Thư mục" : "", compress ? "nén" : "" }.Where(s => s.Length > 0));
+                if (shred)
+                {
+                    if (isDir)
+                    {
+                        foreach (var f in Directory.GetFiles(path, "*", SearchOption.AllDirectories)) SecureShred.Wipe(f, 3, token: token);
+                        try { Directory.Delete(path, true); } catch { }
+                    }
+                    else SecureShred.Wipe(path, 3, token: token);
+                    note = (note.Length > 0 ? note + " · " : "") + "đã xóa an toàn tệp gốc";
+                }
+                _history.Append(new HistoryEntry { Kind = OpKind.MaHoa, FileName = baseName, Size = size, OutputName = Path.GetFileName(output), KeyId = keyId, Note = note });
                 done++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                _history.Append(new HistoryEntry { Kind = OpKind.MaHoa, FileName = Path.GetFileName(file), Size = size, Success = false, Note = ex.Message });
+                _history.Append(new HistoryEntry { Kind = OpKind.MaHoa, FileName = baseName, Size = size, Success = false, Note = ex.Message });
                 throw;
             }
         });
         if (done > 0)
-            Ui.Info(this, $"✓ Đã mã hóa {done}/{files.Count} tệp (đuôi {FileCrypto.Extension}).\n\n" +
-                          "⚠ Hãy nhớ mật khẩu: quên mật khẩu sẽ KHÔNG mở lại được tệp.");
+            Ui.Info(this, $"✓ Đã mã hóa {done}/{items.Count} mục (đuôi {FileCrypto.Extension}).\n\n" +
+                          "⚠ Hãy nhớ mật khẩu: quên mật khẩu sẽ KHÔNG mở lại được.");
     }
 
-    private void DecryptSelected()
+    private static long DirSize(string dir)
     {
-        var files = SelectedPaths().Where(f => File.Exists(f) && FileCrypto.IsEncryptedFile(f)).ToList();
+        try { return Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Sum(f => { try { return new FileInfo(f).Length; } catch { return 0L; } }); }
+        catch { return 0; }
+    }
+
+    private void DecryptSelected() => DecryptPaths(SelectedPaths());
+
+    private void DecryptPaths(List<string> paths)
+    {
+        var files = paths.Where(f => File.Exists(f) && FileCrypto.IsEncryptedFile(f)).ToList();
         if (files.Count == 0) { Ui.Info(this, $"Chọn tệp đã mã hóa ({FileCrypto.Extension}) để giải mã."); return; }
 
         using var dlg = new PasswordPromptForm(encrypt: false, files.Count);
@@ -548,25 +582,65 @@ internal sealed class MainForm : Form
         RunWork("Đang giải mã", files, (file, i, report, token) =>
         {
             string folder = Path.GetDirectoryName(file)!;
-            string tmp = Path.Combine(folder, "~ca05_" + Guid.NewGuid().ToString("N") + ".tmp");
             long size = new FileInfo(file).Length;
             try
             {
-                var meta = FileCrypto.DecryptFile(file, tmp, pw, (d, t) => report(Path.GetFileName(file), d, t), token);
-                string final = UniquePath(Path.Combine(folder, meta.OriginalName));
-                File.Move(tmp, final);
-                try { File.SetLastWriteTimeUtc(final, meta.ModifiedUtc); } catch { }
-                _history.Append(new HistoryEntry { Kind = OpKind.GiaiMa, FileName = Path.GetFileName(file), Size = size, OutputName = Path.GetFileName(final), KeyId = PasswordTools.Fingerprint(pw) });
+                var r = FileTask.DecryptPath(file, folder, pw, (d, t) => report(Path.GetFileName(file), d, t), token);
+                _history.Append(new HistoryEntry { Kind = OpKind.GiaiMa, FileName = Path.GetFileName(file), Size = size, OutputName = Path.GetFileName(r.OutputPath.TrimEnd(Path.DirectorySeparatorChar)), KeyId = PasswordTools.Fingerprint(pw), Note = r.IsFolder ? "Thư mục" : "" });
                 done++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                try { if (File.Exists(tmp)) File.Delete(tmp); } catch { }
                 _history.Append(new HistoryEntry { Kind = OpKind.GiaiMa, FileName = Path.GetFileName(file), Size = size, Success = false, Note = ex.Message });
                 throw;
             }
         });
         if (done > 0) Ui.Info(this, $"✓ Đã giải mã {done}/{files.Count} tệp.");
+    }
+
+    // ================================================================== kéo - thả & menu chuột phải
+    private static void OnDragEnter(object? sender, DragEventArgs e)
+    {
+        if (e.Data?.GetDataPresent(DataFormats.FileDrop) == true) e.Effect = DragDropEffects.Copy;
+    }
+
+    private void OnDragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data?.GetData(DataFormats.FileDrop) is string[] paths) HandleDropped(paths);
+    }
+
+    private void HandleDropped(string[] paths)
+    {
+        var list = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+        if (list.Count == 0) return;
+        bool allEnc = list.All(p => File.Exists(p) && FileCrypto.IsEncryptedFile(p));
+        try
+        {
+            string first = list[0];
+            Navigate(Directory.Exists(first) ? Path.GetDirectoryName(first.TrimEnd(Path.DirectorySeparatorChar))! : Path.GetDirectoryName(first)!);
+        }
+        catch { }
+        if (allEnc) DecryptPaths(list); else EncryptPaths(list);
+    }
+
+    private void ToggleShell(Button b)
+    {
+        try
+        {
+            if (ShellIntegration.IsInstalled())
+            {
+                ShellIntegration.Uninstall();
+                b.Text = "Menu chuột phải";
+                Ui.Info(this, "Đã gỡ mục \"Mã hóa bằng CA05\" khỏi menu chuột phải.");
+            }
+            else
+            {
+                ShellIntegration.Install();
+                b.Text = "✓ Menu chuột phải";
+                Ui.Info(this, "Đã thêm \"Mã hóa bằng CA05\" vào menu chuột phải của tệp và thư mục.");
+            }
+        }
+        catch (Exception ex) { Ui.Error(this, ex.Message); }
     }
 
     private delegate void Reporter(string name, long done, long total);

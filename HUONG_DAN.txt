@@ -39,3 +39,13 @@ Tác giả: Nguyễn Chí Công – Hotline 0333532607 – Email nguyenchicong03
    - Mã hóa AES-256-GCM (có xác thực chống sửa đổi), khóa dẫn xuất từ mật khẩu bằng Argon2id (chống dò mật khẩu).
    - Phần mềm không gửi gì lên mạng; không lưu mật khẩu hay nội dung tệp. Nhật ký chỉ ghi tên tệp và thời gian.
    - Mã của phần mềm được làm rối (chống dịch ngược) và có kiểm tra chống gỡ lỗi.
+
+8. TÍNH NĂNG v1.1 (mới)
+   - Kéo - thả: kéo tệp/thư mục thả vào cửa sổ để mã hóa ngay (thả tệp .ca05enc để giải mã).
+   - Menu chuột phải: bấm "Menu chuột phải" ở góc trên để thêm "Mã hóa bằng CA05" vào chuột phải của Windows.
+   - Mã hóa cả THƯ MỤC thành một tệp .ca05enc (tự đóng gói, khi giải mã bung lại thành thư mục).
+   - Nén trước khi mã hóa (giảm dung lượng – nên dùng cho tài liệu).
+   - Xóa an toàn tệp gốc: ghi đè nhiều lượt rồi xóa (khó khôi phục). Lưu ý: trên SSD/USB không chắc chắn 100%.
+   - Bàn phím ảo: bấm biểu tượng ⌨ cạnh ô mật khẩu để gõ bằng chuột, tránh keylogger.
+   - Tiến trình hiện thêm tốc độ và thời gian còn lại.
+   - Chống dò mật khẩu đăng nhập: sai 5 lần sẽ bị KHÓA TẠM (không xóa dữ liệu).

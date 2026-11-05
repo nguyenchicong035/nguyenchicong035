@@ -4,8 +4,15 @@ using System.Text;
 
 namespace CA05.MaHoa.Core;
 
-/// <summary>Thông tin tệp gốc đọc lại được sau khi giải mã.</summary>
-public sealed record FileMetadata(string OriginalName, long OriginalSize, DateTime ModifiedUtc);
+/// <summary>Cách dữ liệu được tiền xử lý trước khi mã hóa.</summary>
+public enum Codec : byte { None = 0, GZip = 1 }
+
+/// <summary>
+/// Thông tin tệp gốc lưu kèm trong tệp mã hóa.
+/// Codec: nội dung đã nén hay chưa. IsArchive: đây là một thư mục được đóng gói .zip.
+/// </summary>
+public sealed record FileMetadata(string OriginalName, long OriginalSize, DateTime ModifiedUtc,
+    Codec Codec = Codec.None, bool IsArchive = false);
 
 /// <summary>Báo tiến độ (đã xử lý / tổng số byte).</summary>
 public delegate void ProgressCallback(long processed, long total);
@@ -36,9 +43,14 @@ public static class FileCrypto
     private const int HeaderSize = 8 + 1 + 1 + 4 + 4 + 1 + SaltSize + NoncePrefixSize + 4; // = 45
 
     // -------------------------------------------------------------------- Mã hóa
+    /// <summary>
+    /// Mã hóa tệp <paramref name="inputPath"/>. Nếu <paramref name="storedMeta"/> được truyền thì dùng nó làm siêu
+    /// dữ liệu lưu trong tệp (tên gốc, dung lượng gốc, codec, cờ thư mục) – dùng khi tệp đầu vào đã được nén / đóng gói
+    /// sẵn ở một tệp tạm.
+    /// </summary>
     public static void EncryptFile(string inputPath, string outputPath, ReadOnlySpan<char> password,
         Argon2Params? kdf = null, int chunkSize = DefaultChunkSize, ProgressCallback? progress = null,
-        CancellationToken token = default)
+        CancellationToken token = default, FileMetadata? storedMeta = null)
     {
         if (chunkSize < 4096 || chunkSize > 64 << 20)
             throw new ArgumentOutOfRangeException(nameof(chunkSize));
@@ -57,7 +69,7 @@ public static class FileCrypto
             outStream.Write(header);
             using var aes = new AesGcm(key, TagSize);
 
-            byte[] meta = BuildMetadata(info);
+            byte[] meta = storedMeta != null ? BuildMetadata(storedMeta) : BuildMetadata(info);
             bool empty = total == 0;
             WriteChunk(outStream, aes, prefix, 0, meta, last: empty, aad: header);
 
@@ -132,8 +144,9 @@ public static class FileCrypto
                 progress?.Invoke(0, 0);
             }
 
-            if (done != total)
-                throw new CryptoAuthException("Tệp giải mã không khớp dung lượng gốc (có thể bị hỏng).");
+            // Không so dung lượng với OriginalSize: khi nén/đóng gói số byte thật khác kích thước gốc.
+            // Tính toàn vẹn & chống cắt cụt đã do AES-GCM + cờ "khối cuối" trong nonce bảo đảm.
+            _ = done;
             return meta;
         }
         catch
@@ -203,20 +216,28 @@ public static class FileCrypto
         return (p, salt, prefix, chunk, h);
     }
 
-    private static byte[] BuildMetadata(FileInfo info)
+    private const byte MetaVersion = 2;
+
+    private static byte[] BuildMetadata(FileInfo info) =>
+        BuildMetadata(new FileMetadata(info.Name, info.Length, info.LastWriteTimeUtc));
+
+    private static byte[] BuildMetadata(FileMetadata meta)
     {
-        byte[] name = Encoding.UTF8.GetBytes(info.Name);
+        byte[] name = Encoding.UTF8.GetBytes(meta.OriginalName);
         if (name.Length > ushort.MaxValue) name = name[..ushort.MaxValue];
         var ms = new MemoryStream();
-        ms.WriteByte(1); // phiên bản siêu dữ liệu
+        ms.WriteByte(MetaVersion);
         Span<byte> tmp = stackalloc byte[8];
         BinaryPrimitives.WriteUInt16LittleEndian(tmp, (ushort)name.Length);
         ms.Write(tmp[..2]);
         ms.Write(name);
-        BinaryPrimitives.WriteInt64LittleEndian(tmp, info.Length);
+        BinaryPrimitives.WriteInt64LittleEndian(tmp, meta.OriginalSize);
         ms.Write(tmp);
-        BinaryPrimitives.WriteInt64LittleEndian(tmp, info.LastWriteTimeUtc.ToFileTimeUtc());
+        DateTime mt = meta.ModifiedUtc.Kind == DateTimeKind.Utc ? meta.ModifiedUtc : meta.ModifiedUtc.ToUniversalTime();
+        BinaryPrimitives.WriteInt64LittleEndian(tmp, mt.ToFileTimeUtc());
         ms.Write(tmp);
+        ms.WriteByte((byte)meta.Codec);                 // v2
+        ms.WriteByte((byte)(meta.IsArchive ? 1 : 0));   // v2
         return ms.ToArray();
     }
 
@@ -225,16 +246,24 @@ public static class FileCrypto
         try
         {
             var s = m.AsSpan();
-            if (s.Length < 1 + 2 || s[0] != 1) throw new CryptoAuthException("Siêu dữ liệu không hợp lệ.");
+            if (s.Length < 1 + 2 || (s[0] != 1 && s[0] != 2)) throw new CryptoAuthException("Siêu dữ liệu không hợp lệ.");
+            byte ver = s[0];
             int nameLen = BinaryPrimitives.ReadUInt16LittleEndian(s.Slice(1, 2));
             int pos = 3;
             string name = Encoding.UTF8.GetString(s.Slice(pos, nameLen));
             pos += nameLen;
             long size = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(pos, 8)); pos += 8;
-            long ticks = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(pos, 8));
+            long ticks = BinaryPrimitives.ReadInt64LittleEndian(s.Slice(pos, 8)); pos += 8;
             DateTime mtime;
             try { mtime = DateTime.FromFileTimeUtc(ticks); } catch { mtime = DateTime.UtcNow; }
-            return new FileMetadata(SanitizeName(name), size, mtime);
+            Codec codec = Codec.None;
+            bool archive = false;
+            if (ver >= 2 && pos + 2 <= s.Length)
+            {
+                codec = s[pos] == (byte)Codec.GZip ? Codec.GZip : Codec.None;
+                archive = s[pos + 1] == 1;
+            }
+            return new FileMetadata(SanitizeName(name), size, mtime, codec, archive);
         }
         catch (CryptoAuthException) { throw; }
         catch { throw new CryptoAuthException("Không đọc được thông tin tệp gốc."); }

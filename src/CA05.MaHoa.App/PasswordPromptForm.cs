@@ -7,10 +7,12 @@ internal sealed class PasswordPromptForm : Form
 {
     private readonly PasswordBox _pw;
     private readonly PasswordBox? _confirm;
-    private readonly CheckBox? _deleteOriginal;
+    private readonly CheckBox? _shredOriginal;
+    private readonly CheckBox? _compress;
 
     public string Password => _pw.Text.Text;
-    public bool DeleteOriginal => _deleteOriginal?.Checked ?? false;
+    public bool ShredOriginal => _shredOriginal?.Checked ?? false;
+    public bool Compress => _compress?.Checked ?? false;
 
     public PasswordPromptForm(bool encrypt, int fileCount)
     {
@@ -22,7 +24,7 @@ internal sealed class PasswordPromptForm : Form
         Icon = Theme.AppIcon;
         Font = Theme.F(10f);
         int w = 460;
-        ClientSize = new Size(w, encrypt ? 320 : 220);
+        ClientSize = new Size(w, encrypt ? 384 : 220);
 
         var head = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = Theme.Navy };
         head.Controls.Add(new Label
@@ -66,12 +68,19 @@ internal sealed class PasswordPromptForm : Form
             Controls.Add(gen);
             y += 40;
 
-            _deleteOriginal = new CheckBox
+            _compress = new CheckBox
             {
-                Text = "Xóa tệp gốc sau khi mã hóa thành công",
+                Text = "Nén trước khi mã hóa (giảm dung lượng – nên dùng cho tài liệu, không cần cho video/ảnh)",
                 AutoSize = true, Location = new Point(x, y), Font = Theme.F(9f), ForeColor = Theme.Text,
             };
-            Controls.Add(_deleteOriginal);
+            Controls.Add(_compress);
+            y += 26;
+            _shredOriginal = new CheckBox
+            {
+                Text = "Xóa an toàn tệp gốc sau khi mã hóa (ghi đè nhiều lượt, khó khôi phục)",
+                AutoSize = true, Location = new Point(x, y), Font = Theme.F(9f), ForeColor = Theme.Bad,
+            };
+            Controls.Add(_shredOriginal);
             y += 30;
         }
         else

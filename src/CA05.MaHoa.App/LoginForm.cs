@@ -148,6 +148,7 @@ internal sealed class LoginForm : Form
 
         AcceptButton = _go;
         _pw.Text.Focus();
+        if (!setup && LoginGuard.LockedSeconds() > 0) StartLockCountdown();
     }
 
     private void OnGo(object? sender, EventArgs e)
@@ -168,9 +169,13 @@ internal sealed class LoginForm : Form
             return;
         }
 
+        int locked = LoginGuard.LockedSeconds();
+        if (locked > 0) { StartLockCountdown(); return; }
+
         switch (MasterPassword.Verify(pw))
         {
             case MasterPassword.Result.Ok:
+                LoginGuard.OnSuccess();
                 DialogResult = DialogResult.OK;
                 Close();
                 break;
@@ -181,14 +186,44 @@ internal sealed class LoginForm : Form
                 SetMode(true);
                 break;
             default:
+                LoginGuard.OnWrong();
                 _attempts++;
                 _pw.Text.SelectAll();
                 _pw.Text.Focus();
+                if (LoginGuard.LockedSeconds() > 0) { StartLockCountdown(); break; }
                 Ui.Warn(this, _attempts >= 3
                     ? "Sai mật khẩu. Nếu quên, dùng \"Đặt lại mật khẩu trên máy này\" (các tệp đã mã hóa không bị ảnh hưởng)."
                     : "Sai mật khẩu.");
                 break;
         }
+    }
+
+    private System.Windows.Forms.Timer? _lockTimer;
+
+    private void StartLockCountdown()
+    {
+        _go.Enabled = false;
+        _lockTimer?.Stop();
+        _lockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
+        _lockTimer.Tick += (_, _) =>
+        {
+            int s = LoginGuard.LockedSeconds();
+            if (s <= 0)
+            {
+                _lockTimer!.Stop();
+                _go.Enabled = true;
+                _hint.Text = "Nhập mật khẩu chính để mở phần mềm.";
+                _hint.ForeColor = Theme.Muted;
+            }
+            else
+            {
+                _hint.Text = $"⛔ Nhập sai nhiều lần. Tạm khóa {s} giây để chống dò mật khẩu.";
+                _hint.ForeColor = Theme.Bad;
+            }
+        };
+        _lockTimer.Start();
+        _hint.Text = $"⛔ Nhập sai nhiều lần. Tạm khóa {LoginGuard.LockedSeconds()} giây để chống dò mật khẩu.";
+        _hint.ForeColor = Theme.Bad;
     }
 
     private void OnReset()

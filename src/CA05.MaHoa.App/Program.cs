@@ -20,11 +20,14 @@ internal static class Program
         if (args.Length > 0 && args[0] == "--selftest")
             return SelfTest(args.Length > 1 ? args[1] : null);
 
+        // Tham số là đường dẫn (từ menu chuột phải) -> mở app và mã hóa ngay các mục đó
+        string[] initial = args.Where(a => !a.StartsWith("--") && (File.Exists(a) || Directory.Exists(a))).ToArray();
+
         using (var login = new LoginForm())
         {
             if (login.ShowDialog() != DialogResult.OK) return 0;
         }
-        Application.Run(new MainForm());
+        Application.Run(new MainForm(initial));
         return 0;
     }
 
@@ -52,6 +55,25 @@ internal static class Program
             var meta = FileCrypto.DecryptFile(src + FileCrypto.Extension, Path.Combine(dir, "out.txt"), "MậtKhẩu#Thử2026");
             if (meta.OriginalName != "tài liệu mật.txt" || File.ReadAllText(src) != File.ReadAllText(Path.Combine(dir, "out.txt")))
                 throw new Exception("Nội dung giải mã không khớp");
+        });
+        Step("Nén + đóng gói thư mục + xóa an toàn", () =>
+        {
+            string f1 = Path.Combine(dir, "doc.txt");
+            File.WriteAllText(f1, string.Concat(Enumerable.Repeat("Lặp lại để nén. ", 20000)));
+            FileTask.EncryptPath(f1, Path.Combine(dir, "c" + FileCrypto.Extension), "pw", compress: true);
+            var r1 = FileTask.DecryptPath(Path.Combine(dir, "c" + FileCrypto.Extension), Path.Combine(dir, "o1"), "pw");
+            if (r1.Meta.Codec != Codec.GZip || File.ReadAllText(f1) != File.ReadAllText(r1.OutputPath)) throw new Exception("Nén sai");
+
+            string fold = Path.Combine(dir, "HoSo");
+            Directory.CreateDirectory(fold);
+            File.WriteAllText(Path.Combine(fold, "a.txt"), "A");
+            FileTask.EncryptPath(fold, Path.Combine(dir, "f" + FileCrypto.Extension), "pw", compress: false);
+            var r2 = FileTask.DecryptPath(Path.Combine(dir, "f" + FileCrypto.Extension), Path.Combine(dir, "o2"), "pw");
+            if (!r2.IsFolder || File.ReadAllText(Path.Combine(r2.OutputPath, "a.txt")) != "A") throw new Exception("Đóng gói thư mục sai");
+
+            string toWipe = Path.Combine(dir, "wipe.bin");
+            File.WriteAllBytes(toWipe, new byte[50000]);
+            if (!SecureShred.Wipe(toWipe) || File.Exists(toWipe)) throw new Exception("Xóa an toàn sai");
         });
         Step("Logo & biểu tượng", () => { if (Theme.Logo == null || Theme.AppIcon == null) throw new Exception("Thiếu tài nguyên"); });
         Step("DPAPI gắn máy", () =>

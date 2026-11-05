@@ -24,30 +24,44 @@ internal sealed class PasswordBox : Panel
             Font = Theme.F(11f),
             UseSystemPasswordChar = true,
             Location = new Point(10, 8),
-            Width = width - 50,
+            Width = width - 84,
             BackColor = Color.White,
         };
-        _eye = new Button
-        {
-            Text = "👁",
-            FlatStyle = FlatStyle.Flat,
-            Width = 34,
-            Height = 32,
-            Dock = DockStyle.Right,
-            TabStop = false,
-            BackColor = Color.White,
-            ForeColor = Theme.Muted,
-            Cursor = Cursors.Hand,
-        };
-        _eye.FlatAppearance.BorderSize = 0;
+        _eye = MakeIcon("👁");
         _eye.Click += (_, _) => Text.UseSystemPasswordChar = !Text.UseSystemPasswordChar;
+        _keyboard = MakeIcon("⌨");
+        _keyboard.Click += (_, _) => OpenKeyboard();
         Controls.Add(Text);
         Controls.Add(_eye);
+        Controls.Add(_keyboard);
 
         _strengthBar = new Panel { Height = 5, Dock = DockStyle.Bottom, BackColor = Theme.Line, Visible = false };
         _strengthLabel = new Label { AutoSize = true, Font = Theme.F(8f), ForeColor = Theme.Muted };
         Text.TextChanged += (_, _) => UpdateStrength();
-        Resize += (_, _) => Text.Width = Width - 50;
+        Resize += (_, _) => Text.Width = Width - 84;
+    }
+
+    private readonly Button _keyboard;
+    private VirtualKeyboard? _vk;
+
+    private static Button MakeIcon(string glyph)
+    {
+        var b = new Button
+        {
+            Text = glyph, FlatStyle = FlatStyle.Flat, Width = 34, Height = 32, Dock = DockStyle.Right,
+            TabStop = false, BackColor = Color.White, ForeColor = Theme.Muted, Cursor = Cursors.Hand,
+        };
+        b.FlatAppearance.BorderSize = 0;
+        return b;
+    }
+
+    private void OpenKeyboard()
+    {
+        if (_vk is { IsDisposed: false }) { _vk.BringToFront(); return; }
+        var top = FindForm();
+        if (top == null) return;
+        _vk = new VirtualKeyboard(Text, top);
+        _vk.Show(top);
     }
 
     public void AttachStrength(Control parent, Point barLocation, int barWidth)
