@@ -39,6 +39,50 @@ internal static class Theme
     private static Icon? _icon;
     public static Icon? AppIcon => _icon ??= LoadIcon("app.ico");
 
+    private static Image? _bg;
+    private static bool _bgTried;
+    /// <summary>Ảnh nền tùy chọn: đặt tệp nen.png / nen.jpg (hoặc background.*) cạnh CA05_MaHoa.exe để dùng ảnh riêng.</summary>
+    public static Image? BackgroundImage
+    {
+        get
+        {
+            if (_bgTried) return _bg;
+            _bgTried = true;
+            try
+            {
+                string dir = Path.GetDirectoryName(Environment.ProcessPath ?? Application.ExecutablePath) ?? ".";
+                foreach (var n in new[] { "nen.png", "nen.jpg", "background.png", "background.jpg" })
+                {
+                    string p = Path.Combine(dir, n);
+                    if (File.Exists(p)) { _bg = Image.FromStream(new MemoryStream(File.ReadAllBytes(p))); break; }
+                }
+            }
+            catch { _bg = null; }
+            return _bg;
+        }
+    }
+
+    /// <summary>Vẽ ảnh mờ (watermark) trong vùng cho trước.</summary>
+    public static void DrawFaint(Graphics g, Image img, Rectangle rect, float alpha)
+    {
+        using var ia = new System.Drawing.Imaging.ImageAttributes();
+        var m = new System.Drawing.Imaging.ColorMatrix { Matrix33 = alpha };
+        ia.SetColorMatrix(m);
+        g.DrawImage(img, rect, 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
+    }
+
+    private static Image? _coYeu, _vgca;
+    /// <summary>Huy hiệu Ban Cơ yếu Chính phủ.</summary>
+    public static Image? CoYeuLogo => _coYeu ??= LoadEmbedded("logo_coyeu.png");
+    /// <summary>Logo VGCA – Cục Chứng thực số và Bảo mật thông tin.</summary>
+    public static Image? VgcaLogo => _vgca ??= LoadEmbedded("logo_gca.png");
+
+    // Tông xanh của cổng VGCA (dùng cho thanh tiêu đề kiểu VGCA)
+    public static readonly Color VgcaBlue = FromHex("#1F4E95");
+    public static readonly Color VgcaHeaderFrom = FromHex("#FFFFFF");
+    public static readonly Color VgcaHeaderTo = FromHex("#CFE2F3");
+    public static readonly Color VgcaBand = FromHex("#2C6BB3");
+
     private static Image? LoadEmbedded(string name)
     {
         try

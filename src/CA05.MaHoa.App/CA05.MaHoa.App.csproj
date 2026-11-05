@@ -34,6 +34,8 @@
     <None Update="logo.png"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <EmbeddedResource Include="logo.png" />
     <EmbeddedResource Include="app.ico" />
+    <EmbeddedResource Include="logo_coyeu.png" />
+    <EmbeddedResource Include="logo_gca.png" />
   </ItemGroup>
 
 </Project>

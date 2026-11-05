@@ -57,7 +57,8 @@ internal sealed class MainForm : Form
         _cleanup.Build(tClean);
         BuildHistoryTab(tHist);
         Controls.Add(tabs);
-        Controls.Add(BuildHeader());
+        Controls.Add(BuildHeader());      // thanh công cụ (tên phần mềm + nút)
+        Controls.Add(new VgcaHeader());   // thanh VGCA trên cùng
 
         LoadDrives();
         Navigate(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
@@ -66,13 +67,13 @@ internal sealed class MainForm : Form
     // ================================================================== khung
     private Control BuildHeader()
     {
-        var h = new Panel { Dock = DockStyle.Top, Height = 66, BackColor = Theme.Navy };
+        var h = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = Theme.Navy };
         if (Theme.Logo != null)
-            h.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(44, 56), Location = new Point(14, 5), BackColor = Theme.Navy });
-        h.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(16f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(66, 8), BackColor = Theme.Navy });
-        h.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối AES-256-GCM · An ninh mạng", Font = Theme.F(9f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(68, 38), BackColor = Theme.Navy });
+            h.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(34, 44), Location = new Point(12, 4), BackColor = Theme.Navy });
+        h.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(14f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(54, 7), BackColor = Theme.Navy });
+        h.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối · AES-256-GCM", Font = Theme.F(8.5f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(56, 30), BackColor = Theme.Navy });
 
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 640, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Navy, Padding = new Padding(0, 15, 10, 0) };
+        var flow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 640, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Navy, Padding = new Padding(0, 8, 10, 0) };
         var lockBtn = ThemeButton.Make("🔒 Khóa", Theme.Red, Theme.FromHex("#B5372C"), 92, 36);
         lockBtn.Click += (_, _) => LockApp();
         var chg = ThemeButton.Make("Đổi mật khẩu", Theme.Teal, Theme.TealDark, 120, 36);

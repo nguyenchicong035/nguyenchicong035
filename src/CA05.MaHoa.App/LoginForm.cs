@@ -35,41 +35,34 @@ internal sealed class LoginForm : Form
         // Cột trái màu navy có logo
         var left = new Panel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
         Controls.Add(left);
+        // Logo An ninh mạng (nền đã tách trong suốt -> hòa vào nền navy)
         if (Theme.Logo != null)
-        {
-            var pic = new PictureBox
-            {
-                Image = Theme.Logo,
-                SizeMode = PictureBoxSizeMode.Zoom,
-                Size = new Size(150, 200),
-                Location = new Point(75, 44),
-                BackColor = Theme.Navy,
-            };
-            left.Controls.Add(pic);
-        }
+            left.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(132, 172), Location = new Point(84, 26), BackColor = Theme.Navy });
+
         var brand = new Label
         {
-            Text = "AN NINH MẠNG",
-            Font = Theme.F(13f, FontStyle.Bold),
-            ForeColor = Color.White,
-            AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Bottom,
-            Height = 56,
-            BackColor = Theme.Navy,
-        };
-        var brand2 = new Label
-        {
-            Text = "CA05 Mã hóa tệp đầu cuối",
-            Font = Theme.F(9f),
-            ForeColor = Color.FromArgb(201, 216, 227),
-            AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter,
-            Dock = DockStyle.Bottom,
-            Height = 24,
-            BackColor = Theme.Navy,
+            Text = "AN NINH MẠNG", Font = Theme.F(13f, FontStyle.Bold), ForeColor = Color.White,
+            AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Height = 26, Width = 300, Location = new Point(0, 200), BackColor = Theme.Navy,
         };
         left.Controls.Add(brand);
+
+        // Logo Cơ yếu + VGCA (nền trong suốt) đặt cạnh nhau
+        if (Theme.CoYeuLogo != null)
+            left.Controls.Add(new PictureBox { Image = Theme.CoYeuLogo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(78, 84), Location = new Point(40, 236), BackColor = Theme.Navy });
+        if (Theme.VgcaLogo != null)
+            left.Controls.Add(new PictureBox { Image = Theme.VgcaLogo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(150, 74), Location = new Point(126, 240), BackColor = Theme.Navy });
+        left.Controls.Add(new Label
+        {
+            Text = "Ban Cơ yếu Chính phủ\nCục Chứng thực số và Bảo mật thông tin",
+            Font = Theme.F(8f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = false,
+            TextAlign = ContentAlignment.MiddleCenter, Width = 300, Height = 36, Location = new Point(0, 326), BackColor = Theme.Navy,
+        });
+
+        var brand2 = new Label
+        {
+            Text = "CA05 Mã hóa tệp đầu cuối", Font = Theme.F(9f), ForeColor = Color.FromArgb(201, 216, 227),
+            AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Bottom, Height = 28, BackColor = Theme.Navy,
+        };
         left.Controls.Add(brand2);
     }
 
@@ -80,6 +73,7 @@ internal sealed class LoginForm : Form
             Controls.Remove(c);
 
         var body = new Panel { Location = new Point(300, 0), Size = new Size(460, 440), BackColor = Theme.Bg, Tag = "body" };
+        body.Paint += OnBodyPaint;
         Controls.Add(body);
 
         int x = 40, y = 46;
@@ -224,6 +218,33 @@ internal sealed class LoginForm : Form
         _lockTimer.Start();
         _hint.Text = $"⛔ Nhập sai nhiều lần. Tạm khóa {LoginGuard.LockedSeconds()} giây để chống dò mật khẩu.";
         _hint.ForeColor = Theme.Bad;
+    }
+
+    private void OnBodyPaint(object? sender, PaintEventArgs e)
+    {
+        var p = (Panel)sender!;
+        var g = e.Graphics;
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        var bg = Theme.BackgroundImage;
+        if (bg != null)
+        {
+            // Ảnh nền của người dùng: phủ kín rồi phủ lớp trắng mờ để chữ dễ đọc
+            float s = Math.Max(p.Width / (float)bg.Width, p.Height / (float)bg.Height);
+            int w = (int)(bg.Width * s), h = (int)(bg.Height * s);
+            g.DrawImage(bg, new Rectangle((p.Width - w) / 2, (p.Height - h) / 2, w, h));
+            using var veil = new SolidBrush(Color.FromArgb(205, 239, 243, 245));
+            g.FillRectangle(veil, p.ClientRectangle);
+        }
+        else
+        {
+            // Mặc định: huy hiệu Cơ yếu mờ ở góc dưới phải làm nền
+            var emblem = Theme.CoYeuLogo;
+            if (emblem != null)
+            {
+                int h = 230, w = (int)(emblem.Width * (h / (float)emblem.Height));
+                Theme.DrawFaint(g, emblem, new Rectangle(p.Width - w + 30, p.Height - h + 20, w, h), 0.07f);
+            }
+        }
     }
 
     private void OnReset()
