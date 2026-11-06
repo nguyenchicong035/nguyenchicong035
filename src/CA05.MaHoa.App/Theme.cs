@@ -71,11 +71,31 @@ internal static class Theme
         g.DrawImage(img, rect, 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
     }
 
-    private static Image? _coYeu, _vgca;
+    private static Image? _coYeu, _vgca, _drum;
     /// <summary>Huy hiệu Ban Cơ yếu Chính phủ.</summary>
     public static Image? CoYeuLogo => _coYeu ??= LoadEmbedded("logo_coyeu.png");
     /// <summary>Logo VGCA – Cục Chứng thực số và Bảo mật thông tin.</summary>
     public static Image? VgcaLogo => _vgca ??= LoadEmbedded("logo_gca.png");
+    /// <summary>Họa tiết mặt trống đồng Đông Sơn (bản trắng nền trong suốt, tô màu khi vẽ).</summary>
+    public static Image? Drum => _drum ??= LoadEmbedded("trongdong.png");
+
+    /// <summary>Vẽ họa tiết (ảnh trắng) được tô màu <paramref name="color"/> với độ mờ <paramref name="alpha"/>.</summary>
+    public static void DrawTinted(Graphics g, Image img, Rectangle rect, Color color, float alpha)
+    {
+        using var ia = new System.Drawing.Imaging.ImageAttributes();
+        float r = color.R / 255f, gc = color.G / 255f, b = color.B / 255f;
+        // Ảnh nguồn màu trắng, alpha = độ đậm nét -> nhân RGB thành màu đích, nhân alpha.
+        var m = new System.Drawing.Imaging.ColorMatrix(new[]
+        {
+            new[] { 0f, 0f, 0f, 0f, 0f },
+            new[] { 0f, 0f, 0f, 0f, 0f },
+            new[] { 0f, 0f, 0f, 0f, 0f },
+            new[] { 0f, 0f, 0f, alpha, 0f },
+            new[] { r,  gc, b,  0f,    1f },
+        });
+        ia.SetColorMatrix(m);
+        g.DrawImage(img, rect, 0, 0, img.Width, img.Height, GraphicsUnit.Pixel, ia);
+    }
 
     // Tông xanh của cổng VGCA (dùng cho thanh tiêu đề kiểu VGCA)
     public static readonly Color VgcaBlue = FromHex("#1F4E95");

@@ -36,6 +36,7 @@
     <EmbeddedResource Include="app.ico" />
     <EmbeddedResource Include="logo_coyeu.png" />
     <EmbeddedResource Include="logo_gca.png" />
+    <EmbeddedResource Include="trongdong.png" />
   </ItemGroup>
 
 </Project>

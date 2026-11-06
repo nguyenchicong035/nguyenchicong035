@@ -25,6 +25,15 @@ internal sealed class VgcaHeader : Panel
 
         using (var br = new LinearGradientBrush(rect, Theme.VgcaHeaderFrom, Theme.VgcaHeaderTo, LinearGradientMode.Horizontal))
             g.FillRectangle(br, rect);
+
+        // Họa tiết mặt trống đồng mờ phía sau, đặt giữa thanh – tăng chiều sâu & ý nghĩa.
+        var drum = Theme.Drum;
+        if (drum != null)
+        {
+            int dh = 150, dw = (int)(drum.Width * (dh / (float)drum.Height));
+            Theme.DrawTinted(g, drum, new Rectangle(Width / 2 - dw / 2, Height / 2 - dh / 2, dw, dh), Theme.VgcaBand, 0.08f);
+        }
+
         using (var band = new SolidBrush(Theme.VgcaBand))
             g.FillRectangle(band, 0, Height - 4, Width, 4);
 

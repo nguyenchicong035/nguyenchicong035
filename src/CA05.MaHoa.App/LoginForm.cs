@@ -32,38 +32,85 @@ internal sealed class LoginForm : Form
 
     private void BuildChrome()
     {
-        // Cột trái màu navy có logo
-        var left = new Panel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
+        // Cột trái màu navy, nền họa tiết trống đồng Đông Sơn – logo Ban Cơ yếu đặt lớn ở giữa.
+        var left = new BufferedPanel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
+        left.Paint += OnBrandPaint;
         Controls.Add(left);
-        // Logo An ninh mạng (nền đã tách trong suốt -> hòa vào nền navy)
-        if (Theme.Logo != null)
-            left.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(132, 172), Location = new Point(84, 26), BackColor = Theme.Navy });
+    }
 
-        var brand = new Label
-        {
-            Text = "AN NINH MẠNG", Font = Theme.F(13f, FontStyle.Bold), ForeColor = Color.White,
-            AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Height = 26, Width = 300, Location = new Point(0, 200), BackColor = Theme.Navy,
-        };
-        left.Controls.Add(brand);
+    /// <summary>Panel có double-buffer để vẽ nền họa tiết mượt, không nhấp nháy.</summary>
+    private sealed class BufferedPanel : Panel
+    {
+        public BufferedPanel() => SetStyle(
+            ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+    }
 
-        // Logo Cơ yếu + VGCA (nền trong suốt) đặt cạnh nhau
-        if (Theme.CoYeuLogo != null)
-            left.Controls.Add(new PictureBox { Image = Theme.CoYeuLogo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(78, 84), Location = new Point(40, 236), BackColor = Theme.Navy });
-        if (Theme.VgcaLogo != null)
-            left.Controls.Add(new PictureBox { Image = Theme.VgcaLogo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(150, 74), Location = new Point(126, 240), BackColor = Theme.Navy });
-        left.Controls.Add(new Label
-        {
-            Text = "Ban Cơ yếu Chính phủ\nCục Chứng thực số và Bảo mật thông tin",
-            Font = Theme.F(8f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = false,
-            TextAlign = ContentAlignment.MiddleCenter, Width = 300, Height = 36, Location = new Point(0, 326), BackColor = Theme.Navy,
-        });
+    private static void OnBrandPaint(object? sender, PaintEventArgs e)
+    {
+        var p = (Panel)sender!;
+        var g = e.Graphics;
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+        var rect = p.ClientRectangle;
 
-        var brand2 = new Label
+        // Nền chuyển sắc navy (trên sáng hơn, dưới trầm)
+        using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(
+            rect, Color.FromArgb(37, 72, 100), Theme.NavyDark, System.Drawing.Drawing2D.LinearGradientMode.Vertical))
+            g.FillRectangle(bg, rect);
+
+        // Họa tiết mặt trống đồng mờ, phủ gần kín, lệch tâm tạo chiều sâu
+        var drum = Theme.Drum;
+        if (drum != null)
         {
-            Text = "CA05 Mã hóa tệp đầu cuối", Font = Theme.F(9f), ForeColor = Color.FromArgb(201, 216, 227),
-            AutoSize = false, TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Bottom, Height = 28, BackColor = Theme.Navy,
-        };
-        left.Controls.Add(brand2);
+            int dh = 360, dw = (int)(drum.Width * (dh / (float)drum.Height));
+            var dr = new Rectangle((p.Width - dw) / 2, 54, dw, dh);
+            Theme.DrawTinted(g, drum, dr, Color.FromArgb(150, 185, 214), 0.11f);
+        }
+
+        int cx = p.Width / 2;
+        // Huy hiệu Ban Cơ yếu Chính phủ – lớn, ở giữa phía trên
+        var coyeu = Theme.CoYeuLogo;
+        int y = 22;
+        if (coyeu != null)
+        {
+            int h = 150, w = (int)(coyeu.Width * (h / (float)coyeu.Height));
+            g.DrawImage(coyeu, cx - w / 2, y, w, h);
+            y += h + 6;
+        }
+        TextRenderer.DrawText(g, "BAN CƠ YẾU CHÍNH PHỦ", Theme.F(12f, FontStyle.Bold),
+            new Rectangle(0, y, p.Width, 24), Color.White,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        y += 26;
+        TextRenderer.DrawText(g, "Cục Chứng thực số và Bảo mật thông tin", Theme.F(8.5f),
+            new Rectangle(0, y, p.Width, 18), Color.FromArgb(188, 208, 224),
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        y += 26;
+
+        // Vạch ngăn mảnh
+        using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255)))
+            g.DrawLine(pen, 40, y, p.Width - 40, y);
+        y += 16;
+
+        // Hàng dưới: logo Cục An ninh mạng + VGCA, nhỏ hơn, cạnh nhau
+        var anm = Theme.Logo;
+        var vgca = Theme.VgcaLogo;
+        int anmH = 74, anmW = anm != null ? (int)(anm.Width * (anmH / (float)anm.Height)) : 0;
+        int vgcaH = 42, vgcaW = vgca != null ? (int)(vgca.Width * (vgcaH / (float)vgca.Height)) : 0;
+        int gap = 22;
+        int rowW = anmW + gap + vgcaW;
+        int rx = cx - rowW / 2;
+        int rowTop = y;
+        if (anm != null) g.DrawImage(anm, rx, rowTop, anmW, anmH);
+        if (vgca != null) g.DrawImage(vgca, rx + anmW + gap, rowTop + (anmH - vgcaH) / 2, vgcaW, vgcaH);
+        y = rowTop + anmH + 4;
+        TextRenderer.DrawText(g, "Cục An ninh mạng  ·  VGCA", Theme.F(8.5f),
+            new Rectangle(0, y, p.Width, 18), Color.FromArgb(188, 208, 224),
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+
+        // Dòng cuối panel
+        TextRenderer.DrawText(g, "CA05 – Mã hóa tệp đầu cuối", Theme.F(9f, FontStyle.Bold),
+            new Rectangle(0, p.Height - 30, p.Width, 22), Color.FromArgb(150, 185, 214),
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
     }
 
     private void SetMode(bool setup)
@@ -237,12 +284,12 @@ internal sealed class LoginForm : Form
         }
         else
         {
-            // Mặc định: huy hiệu Cơ yếu mờ ở góc dưới phải làm nền
-            var emblem = Theme.CoYeuLogo;
-            if (emblem != null)
+            // Mặc định: họa tiết mặt trống đồng mờ ở góc dưới phải (tông teal) làm nền, gợi bản sắc Việt.
+            var drum = Theme.Drum;
+            if (drum != null)
             {
-                int h = 230, w = (int)(emblem.Width * (h / (float)emblem.Height));
-                Theme.DrawFaint(g, emblem, new Rectangle(p.Width - w + 30, p.Height - h + 20, w, h), 0.07f);
+                int h = 300, w = (int)(drum.Width * (h / (float)drum.Height));
+                Theme.DrawTinted(g, drum, new Rectangle(p.Width - w + 120, p.Height - h + 90, w, h), Theme.Teal, 0.06f);
             }
         }
     }
