@@ -75,6 +75,12 @@ internal sealed class LoginForm : Form
             using var f = Theme.FitFont(g, text, maxW, startPt, style);
             TextRenderer.DrawText(g, text, f, new Rectangle(0, top, p.Width, h), color, Center);
         }
+        // Canh giữa chữ quanh một tâm x cho trước (để nhãn nằm chính giữa logo tương ứng)
+        void DrawFitAt(string text, int centerX, int top, int h, int boxW, Color color, float startPt, FontStyle style)
+        {
+            using var f = Theme.FitFont(g, text, boxW, startPt, style);
+            TextRenderer.DrawText(g, text, f, new Rectangle(centerX - boxW / 2, top, boxW, h), color, Center);
+        }
 
         // Huy hiệu Ban Cơ yếu Chính phủ – lớn, ở giữa phía trên
         var coyeu = Theme.CoYeuLogo;
@@ -95,19 +101,21 @@ internal sealed class LoginForm : Form
             g.DrawLine(pen, 40, y, p.Width - 40, y);
         y += 16;
 
-        // Hàng dưới: logo Cục An ninh mạng + VGCA, nhỏ hơn, cạnh nhau
+        // Hàng dưới: HAI đơn vị riêng biệt – mỗi logo một nhãn canh giữa ngay dưới.
         var anm = Theme.Logo;
         var vgca = Theme.VgcaLogo;
-        int anmH = 74, anmW = anm != null ? (int)(anm.Width * (anmH / (float)anm.Height)) : 0;
-        int vgcaH = 42, vgcaW = vgca != null ? (int)(vgca.Width * (vgcaH / (float)vgca.Height)) : 0;
-        int gap = 22;
-        int rowW = anmW + gap + vgcaW;
-        int rx = cx - rowW / 2;
+        int anmH = 76, anmW = anm != null ? (int)(anm.Width * (anmH / (float)anm.Height)) : 0;
+        int vgcaH = 44, vgcaW = vgca != null ? (int)(vgca.Width * (vgcaH / (float)vgca.Height)) : 0;
+        int half = 124;                 // khoảng cách giữa tâm hai nhóm logo
+        int lx = cx - half / 2;         // tâm nhóm An ninh mạng
+        int rCx = cx + half / 2;        // tâm nhóm VGCA
         int rowTop = y;
-        if (anm != null) g.DrawImage(anm, rx, rowTop, anmW, anmH);
-        if (vgca != null) g.DrawImage(vgca, rx + anmW + gap, rowTop + (anmH - vgcaH) / 2, vgcaW, vgcaH);
-        y = rowTop + anmH + 6;
-        DrawFit("Cục An ninh mạng  ·  VGCA", y, 18, Color.FromArgb(188, 208, 224), 9.5f, FontStyle.Regular);
+        if (anm != null) g.DrawImage(anm, lx - anmW / 2, rowTop, anmW, anmH);
+        if (vgca != null) g.DrawImage(vgca, rCx - vgcaW / 2, rowTop + (anmH - vgcaH) / 2, vgcaW, vgcaH);
+        int capY = rowTop + anmH + 6;
+        int boxW = half - 6;            // mỗi nhãn gói trong nửa phần, không chạm nhau
+        DrawFitAt("Cục An ninh mạng", lx, capY, 18, boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
+        DrawFitAt("VGCA", rCx, capY, 18, boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
 
         // Dòng cuối panel
         DrawFit("CA05 – Mã hóa tệp đầu cuối", p.Height - 30, 22, Color.FromArgb(150, 185, 214), 9.5f, FontStyle.Bold);
