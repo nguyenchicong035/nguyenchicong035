@@ -68,6 +68,14 @@ internal sealed class LoginForm : Form
         }
 
         int cx = p.Width / 2;
+        int maxW = p.Width - 28;            // chừa lề hai bên để chữ không chạm mép
+        const TextFormatFlags Center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
+        void DrawFit(string text, int top, int h, Color color, float startPt, FontStyle style)
+        {
+            using var f = Theme.FitFont(g, text, maxW, startPt, style);
+            TextRenderer.DrawText(g, text, f, new Rectangle(0, top, p.Width, h), color, Center);
+        }
+
         // Huy hiệu Ban Cơ yếu Chính phủ – lớn, ở giữa phía trên
         var coyeu = Theme.CoYeuLogo;
         int y = 22;
@@ -75,15 +83,11 @@ internal sealed class LoginForm : Form
         {
             int h = 150, w = (int)(coyeu.Width * (h / (float)coyeu.Height));
             g.DrawImage(coyeu, cx - w / 2, y, w, h);
-            y += h + 6;
+            y += h + 8;
         }
-        TextRenderer.DrawText(g, "BAN CƠ YẾU CHÍNH PHỦ", Theme.F(12f, FontStyle.Bold),
-            new Rectangle(0, y, p.Width, 24), Color.White,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        DrawFit("BAN CƠ YẾU CHÍNH PHỦ", y, 24, Color.White, 13f, FontStyle.Bold);
         y += 26;
-        TextRenderer.DrawText(g, "Cục Chứng thực số và Bảo mật thông tin", Theme.F(8.5f),
-            new Rectangle(0, y, p.Width, 18), Color.FromArgb(188, 208, 224),
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        DrawFit("Cục Chứng thực số và Bảo mật thông tin", y, 18, Color.FromArgb(188, 208, 224), 9.5f, FontStyle.Regular);
         y += 26;
 
         // Vạch ngăn mảnh
@@ -102,15 +106,11 @@ internal sealed class LoginForm : Form
         int rowTop = y;
         if (anm != null) g.DrawImage(anm, rx, rowTop, anmW, anmH);
         if (vgca != null) g.DrawImage(vgca, rx + anmW + gap, rowTop + (anmH - vgcaH) / 2, vgcaW, vgcaH);
-        y = rowTop + anmH + 4;
-        TextRenderer.DrawText(g, "Cục An ninh mạng  ·  VGCA", Theme.F(8.5f),
-            new Rectangle(0, y, p.Width, 18), Color.FromArgb(188, 208, 224),
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        y = rowTop + anmH + 6;
+        DrawFit("Cục An ninh mạng  ·  VGCA", y, 18, Color.FromArgb(188, 208, 224), 9.5f, FontStyle.Regular);
 
         // Dòng cuối panel
-        TextRenderer.DrawText(g, "CA05 – Mã hóa tệp đầu cuối", Theme.F(9f, FontStyle.Bold),
-            new Rectangle(0, p.Height - 30, p.Width, 22), Color.FromArgb(150, 185, 214),
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        DrawFit("CA05 – Mã hóa tệp đầu cuối", p.Height - 30, 22, Color.FromArgb(150, 185, 214), 9.5f, FontStyle.Bold);
     }
 
     private void SetMode(bool setup)

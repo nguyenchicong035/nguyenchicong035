@@ -25,6 +25,20 @@ internal static class Theme
     public const string FontName = "Segoe UI";
     public static Font F(float size, FontStyle style = FontStyle.Regular) => new(FontName, size, style);
 
+    /// <summary>Chọn cỡ chữ lớn nhất (≤ <paramref name="startPt"/>) sao cho <paramref name="text"/>
+    /// vừa trong bề ngang <paramref name="maxWidth"/> px – tránh chữ bị cắt. Người gọi tự giải phóng Font.</summary>
+    public static Font FitFont(IDeviceContext dc, string text, int maxWidth, float startPt, FontStyle style = FontStyle.Regular, float minPt = 6f)
+    {
+        for (float pt = startPt; pt > minPt; pt -= 0.5f)
+        {
+            var f = F(pt, style);
+            var sz = TextRenderer.MeasureText(dc, text, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
+            if (sz.Width <= maxWidth) return f;
+            f.Dispose();
+        }
+        return F(minPt, style);
+    }
+
     public static Color FromHex(string hex)
     {
         hex = hex.TrimStart('#');
