@@ -22,7 +22,7 @@ mạng (navy – teal – vàng), có màn hình đăng nhập, quản lý tệp
 - **AES-256-GCM** theo từng khối (STREAM): xác thực chống sửa đổi, chống cắt cụt, chống đảo thứ tự; mã hóa được tệp lớn.
 - Khóa dẫn xuất từ mật khẩu bằng **Argon2id** (chống dò mật khẩu).
 - **Không có cửa hậu**: quên mật khẩu là không mở lại được tệp. Tệp mã hóa mở được trên mọi máy nếu đúng mật khẩu.
-- Không kết nối mạng; không lưu mật khẩu hay nội dung tệp.
+- Chỉ kết nối mạng khi người dùng bấm **Cập nhật** để kiểm tra/tải bản phát hành từ GitHub; không gửi mật khẩu hay nội dung tệp.
 
 ## Chống dịch ngược / sao chép
 
@@ -48,21 +48,19 @@ Trên máy Windows (có .NET 8 SDK):
 dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 ```
 ```bash
-dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=false -o dist/CA05_MaHoa
+dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist/CA05_MaHoa
 ```
 
-Hoặc để GitHub Actions tự làm: **Releases → Draft a new release → tạo tag `v1.1.1`** (khớp `<Version>` trong
+Để GitHub Actions làm rối mã, kiểm thử và phát hành, đẩy tag `v1.2.1` (khớp `<Version>` trong
 `src/CA05.MaHoa.App/CA05.MaHoa.App.csproj`). Actions sẽ kiểm thử, đóng gói, làm rối mã, **chạy thử trên Windows**
-rồi gắn `CA05_MaHoa_v1.1.1.zip` vào bản phát hành.
+rồi gắn duy nhất `CA05_MaHoa_v1.2.1.exe` vào bản phát hành.
 
 ## Cài đặt (người dùng)
 
-Tải `CA05_MaHoa_v*.zip` ở mục **Releases**, giải nén, chạy `CA05_MaHoa.exe`. Xem thêm `HUONG_DAN.txt`.
+Tải `CA05_MaHoa_v*.exe` ở mục **Releases** và chạy trực tiếp trên Windows 10/11 x64. Xem thêm `HUONG_DAN.txt`.
 
 
 ## v1.1.1 – Điều chỉnh giao diện Windows 11
-
-Bản v1.1.1 được kiểm thử trước trên nhánh sửa lỗi. Khi hợp nhất vào main, GitHub Actions chỉ tạo bản phát hành v1.1.1 nếu các kiểm thử đạt và chưa có tag này; các phiên bản sau vẫn phát hành theo tag như trước.
 
 - Dùng chế độ DPI PerMonitorV2, co giãn theo màn hình; các thanh công cụ tự xuống dòng.
 - Hộp thoại đăng nhập, nhập mật khẩu và bàn phím ảo có bố cục co giãn. Cửa sổ nhỏ có vùng cuộn.
@@ -79,6 +77,14 @@ Bản v1.1.1 được kiểm thử trước trên nhánh sửa lỗi. Khi hợp 
 
 ### Cập nhật từ phiên bản cũ
 
-Thoát CA05, tải gói phát hành mới ở Releases và giải nén vào thư mục mới, giữ bản cũ cho đến khi kiểm tra xong.
+Thoát CA05, tải tệp EXE mới ở Releases rồi chạy bản mới; giữ EXE cũ cho đến khi kiểm tra xong.
 Cấu hình đăng nhập và nhật ký nằm trong `%LOCALAPPDATA%\CA05_MaHoa` nên không xóa thư mục đó.
-Gói phải có tên phiên bản và tệp SHA-256 tương ứng. Không cần cài thêm .NET nếu dùng gói Windows tự chứa do GitHub Actions tạo.
+Tệp có tên phiên bản, tự chứa .NET; GitHub cung cấp mã SHA-256 trong metadata của bản phát hành.
+
+## Cập nhật trong ứng dụng (từ v1.2.0)
+
+Bấm **Cập nhật** trên thanh trên cùng. Ứng dụng chỉ kiểm tra GitHub Releases khi bạn bấm nút; nếu có bản mới, bấm **Tải bản mới** để lưu EXE vào Downloads. EXE chỉ được giữ lại nếu mã SHA-256 khớp digest do GitHub cung cấp cho tệp phát hành; tệp đã có trong Downloads không bị ghi đè. Nếu mất mạng, có thể mở **Trang phát hành** để tải thủ công.
+
+Thoát ứng dụng rồi chạy EXE mới trong Downloads. Giữ EXE cũ cho đến khi kiểm tra xong. Không xóa `%LOCALAPPDATA%\CA05_MaHoa` (mật khẩu đăng nhập và nhật ký). Ứng dụng không tự cài đặt/ghi đè tệp đang chạy hoặc sửa tệp mã hóa. Chỉ tải bản phát hành Windows x64 có EXE và digest SHA-256 từ kho chính thức.
+
+Trên Windows 10/11, thanh công cụ tự xuống dòng khi cửa sổ hẹp hoặc DPI cao; vùng trang có thể cuộn để các nút và danh sách vẫn sử dụng được.

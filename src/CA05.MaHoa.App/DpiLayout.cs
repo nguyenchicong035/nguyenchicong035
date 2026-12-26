@@ -79,14 +79,25 @@ internal static class DpiLayout
     }
 
     /// <summary>Thanh công cụ tự xuống dòng và tăng chiều cao, không giấu nút khi cửa sổ hẹp.</summary>
-    public static FlowLayoutPanel Toolbar(Color color, Padding padding) => new()
+    public static FlowLayoutPanel Toolbar(Color color, Padding padding)
     {
-        Dock = DockStyle.Top,
-        AutoSize = true,
-        AutoSizeMode = AutoSizeMode.GrowAndShrink,
-        WrapContents = true,
-        FlowDirection = FlowDirection.LeftToRight,
-        BackColor = color,
-        Padding = padding,
-    };
+        var flow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            WrapContents = true,
+            FlowDirection = FlowDirection.LeftToRight,
+            BackColor = color,
+            Padding = padding,
+        };
+        void FitHeight()
+        {
+            if (flow.ClientSize.Width <= 0) return;
+            int height = flow.GetPreferredSize(new Size(flow.ClientSize.Width, 0)).Height;
+            if (flow.Height != height) flow.Height = height;
+        }
+        flow.Layout += (_, _) => FitHeight();
+        flow.SizeChanged += (_, _) => FitHeight();
+        flow.DpiChangedAfterParent += (_, _) => FitHeight();
+        return flow;
+    }
 }

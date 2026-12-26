@@ -14,6 +14,7 @@ internal sealed class LoginForm : Form
     private LinkLabel _reset = null!;
     private int _attempts;
     private Panel _brand = null!;
+    private TableLayoutPanel _columns = null!;
 
     public LoginForm()
     {
@@ -38,16 +39,30 @@ internal sealed class LoginForm : Form
     private void AdaptBrand()
     {
         // Trên màn hình nhỏ, ưu tiên để toàn bộ vùng nhập mật khẩu có thể sử dụng.
-        _brand.Visible = ClientSize.Width >= DpiLayout.Px(this, 750) &&
+        bool showBrand = ClientSize.Width >= DpiLayout.Px(this, 750) &&
                          ClientSize.Height >= DpiLayout.Px(this, 430);
+        _brand.Visible = showBrand;
+        _columns.ColumnStyles[0].Width = showBrand ? DpiLayout.Px(this, 300) : 0;
     }
 
     private void BuildChrome()
     {
         // Cột trái màu navy, nền họa tiết trống đồng Đông Sơn – logo Ban Cơ yếu đặt lớn ở giữa.
-        _brand = new BufferedPanel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
+        _columns = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+        };
+        _columns.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 300));
+        _columns.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        _columns.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        _brand = new BufferedPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Navy };
         _brand.Paint += OnBrandPaint;
-        Controls.Add(_brand);
+        _columns.Controls.Add(_brand, 0, 0);
+        Controls.Add(_columns);
     }
 
     /// <summary>Panel có double-buffer để vẽ nền họa tiết mượt, không nhấp nháy.</summary>
@@ -140,9 +155,9 @@ internal sealed class LoginForm : Form
         _setup = setup;
         _lockTimer?.Dispose();
         _lockTimer = null;
-        foreach (Control c in Controls.OfType<Control>().Where(c => c.Tag as string == "body").ToArray())
+        foreach (Control c in _columns.Controls.OfType<Control>().Where(c => c.Tag as string == "body").ToArray())
         {
-            Controls.Remove(c);
+            _columns.Controls.Remove(c);
             c.Dispose();
         }
 
@@ -224,8 +239,8 @@ internal sealed class LoginForm : Form
             body.Scale(new SizeF(factor, factor));
         }
         body.Dock = DockStyle.Fill;
-        Controls.Add(body);
-        body.SendToBack();
+        body.Margin = Padding.Empty;
+        _columns.Controls.Add(body, 1, 0);
         AcceptButton = _go;
         _pw.Text.Focus();
         if (!setup && LoginGuard.LockedSeconds() > 0) StartLockCountdown();

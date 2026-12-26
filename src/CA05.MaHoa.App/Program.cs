@@ -88,7 +88,28 @@ internal static class Program
             if (Application.HighDpiMode != HighDpiMode.PerMonitorV2)
                 throw new Exception("Ứng dụng chưa sử dụng PerMonitorV2.");
         });
-        Step("Cửa sổ đăng nhập", () => { using var f = new LoginForm(); f.CreateControl(); _ = f.Handle; });
+        Step("Cửa sổ đăng nhập", () =>
+        {
+            using var form = new LoginForm();
+            _ = form.Handle;
+            var columns = form.Controls.OfType<TableLayoutPanel>().Single();
+            var brand = columns.GetControlFromPosition(0, 0)!;
+            var body = columns.GetControlFromPosition(1, 0)!;
+            var password = body.Controls.OfType<PasswordBox>().First();
+
+            form.ClientSize = new Size(DpiLayout.Px(form, 760), DpiLayout.Px(form, 440));
+            form.PerformLayout();
+            columns.PerformLayout();
+            if (columns.ColumnStyles[0].Width <= 0 || brand.Right > body.Left ||
+                body.ClientSize.Width < password.Right)
+                throw new Exception("Cột logo che khuất vùng nhập mật khẩu.");
+
+            form.ClientSize = new Size(DpiLayout.Px(form, 600), DpiLayout.Px(form, 440));
+            form.PerformLayout();
+            columns.PerformLayout();
+            if (columns.ColumnStyles[0].Width != 0 || body.Left != 0 || body.ClientSize.Width < password.Right)
+                throw new Exception("Vùng nhập mật khẩu không hiển thị đủ khi cửa sổ hẹp.");
+        });
         Step("Cửa sổ chính", () => { using var f = new MainForm(); f.CreateControl(); _ = f.Handle; });
         Step("Hộp mật khẩu / tạo mật khẩu", () =>
         {
