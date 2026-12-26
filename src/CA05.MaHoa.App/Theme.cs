@@ -178,17 +178,24 @@ internal sealed class ThemeButton : Button
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Parent?.BackColor ?? Theme.Bg);
         Color fill = !Enabled ? Color.FromArgb(180, BaseColor) : _hover ? HoverColor : BaseColor;
-        using var path = Rounded(ClientRectangle, Radius);
+        if (ClientSize.Width <= 0 || ClientSize.Height <= 0) return;
+        using var path = Rounded(ClientRectangle, DpiLayout.Px(this, Radius));
         using var brush = new SolidBrush(fill);
         g.FillPath(brush, path);
         TextRenderer.DrawText(g, Text, Font, ClientRectangle, ForeColor,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        if (Focused && ShowFocusCues && ClientSize.Width > 8 && ClientSize.Height > 8)
+        {
+            var focus = Rectangle.Inflate(ClientRectangle, -DpiLayout.Px(this, 3), -DpiLayout.Px(this, 3));
+            if (focus.Width > 0 && focus.Height > 0) ControlPaint.DrawFocusRectangle(g, focus, ForeColor, fill);
+        }
     }
 
     public static GraphicsPath Rounded(Rectangle r, int radius)
     {
-        int d = radius * 2;
         var p = new GraphicsPath();
+        if (r.Width <= 0 || r.Height <= 0) return p;
+        int d = Math.Min(radius * 2, Math.Min(r.Width, r.Height) - 1);
         if (d <= 0) { p.AddRectangle(r); return p; }
         p.AddArc(r.X, r.Y, d, d, 180, 90);
         p.AddArc(r.Right - d - 1, r.Y, d, d, 270, 90);
@@ -214,7 +221,8 @@ internal sealed class CardPanel : Panel
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Parent?.BackColor ?? Theme.Bg);
         var r = new Rectangle(0, 0, Width - 1, Height - 1);
-        using var path = ThemeButton.Rounded(r, Radius);
+        if (r.Width <= 0 || r.Height <= 0) return;
+        using var path = ThemeButton.Rounded(r, DpiLayout.Px(this, Radius));
         using var fill = new SolidBrush(BackColor);
         using var pen = new Pen(Theme.Line);
         g.FillPath(fill, path);

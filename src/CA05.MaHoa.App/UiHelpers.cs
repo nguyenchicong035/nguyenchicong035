@@ -7,7 +7,6 @@ internal sealed class PasswordBox : Panel
 {
     public new TextBox Text { get; }
     private readonly Button _eye;
-    private readonly Panel _strengthBar;
     private readonly Label _strengthLabel;
     public bool ShowStrength { get; set; }
 
@@ -18,27 +17,35 @@ internal sealed class PasswordBox : Panel
         BackColor = Color.White;
         BorderStyle = BorderStyle.FixedSingle;
 
+        Padding = new Padding(8, 0, 2, 0);
         Text = new TextBox
         {
             BorderStyle = BorderStyle.None,
             Font = Theme.F(11f),
             UseSystemPasswordChar = true,
-            Location = new Point(10, 8),
-            Width = width - 84,
             BackColor = Color.White,
         };
         _eye = MakeIcon("👁");
         _eye.Click += (_, _) => Text.UseSystemPasswordChar = !Text.UseSystemPasswordChar;
         _keyboard = MakeIcon("⌨");
         _keyboard.Click += (_, _) => OpenKeyboard();
-        Controls.Add(Text);
+        var holder = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+        holder.Controls.Add(Text);
+        void PositionText()
+        {
+            int h = Text.PreferredHeight;
+            Text.SetBounds(0, Math.Max(0, (holder.ClientSize.Height - h) / 2),
+                Math.Max(1, holder.ClientSize.Width), h);
+        }
+        holder.Layout += (_, _) => PositionText();
+        Text.FontChanged += (_, _) => PositionText();
+        Controls.Add(holder);
         Controls.Add(_eye);
         Controls.Add(_keyboard);
+        PositionText();
 
-        _strengthBar = new Panel { Height = 5, Dock = DockStyle.Bottom, BackColor = Theme.Line, Visible = false };
-        _strengthLabel = new Label { AutoSize = true, Font = Theme.F(8f), ForeColor = Theme.Muted };
+        _strengthLabel = new Label { AutoSize = false, AutoEllipsis = true, Dock = DockStyle.Fill, Font = Theme.F(8f), ForeColor = Theme.Muted };
         Text.TextChanged += (_, _) => UpdateStrength();
-        Resize += (_, _) => Text.Width = Width - 84;
     }
 
     private readonly Button _keyboard;
@@ -64,29 +71,38 @@ internal sealed class PasswordBox : Panel
         _vk.Show(top);
     }
 
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _vk?.Dispose();
+            if (_strengthLabel.Parent == null) _strengthLabel.Dispose();
+        }
+        base.Dispose(disposing);
+    }
+
     public void AttachStrength(Control parent, Point barLocation, int barWidth)
     {
         ShowStrength = true;
-        _strengthBar.Visible = false;
-        var holder = new Panel { Location = barLocation, Width = barWidth, Height = 18, BackColor = parent.BackColor };
-        var bar = new Panel { Location = new Point(0, 0), Width = barWidth, Height = 6, BackColor = Theme.Line };
-        var fill = new Panel { Location = new Point(0, 0), Width = 0, Height = 6, BackColor = Theme.Ok };
+        var holder = new Panel { Location = barLocation, Width = barWidth, Height = 24, BackColor = parent.BackColor };
+        var bar = new Panel { Dock = DockStyle.Top, Height = 6, BackColor = Theme.Line };
+        var fill = new Panel { Dock = DockStyle.Left, Width = 0, BackColor = Theme.Ok };
         bar.Controls.Add(fill);
-        _strengthLabel.Location = new Point(0, 9);
-        holder.Controls.Add(bar);
         holder.Controls.Add(_strengthLabel);
+        holder.Controls.Add(bar);
         parent.Controls.Add(holder);
         _fill = fill;
-        _barWidth = barWidth;
+        _bar = bar;
+        bar.Resize += (_, _) => UpdateStrength();
         UpdateStrength();
     }
 
     private Panel? _fill;
-    private int _barWidth;
+    private Panel? _bar;
 
     private void UpdateStrength()
     {
-        if (!ShowStrength || _fill == null) return;
+        if (!ShowStrength || _fill == null || _bar == null) return;
         var (level, _) = PasswordTools.Estimate(Text.Text);
         int pct = level switch
         {
@@ -102,7 +118,7 @@ internal sealed class PasswordBox : Panel
             PasswordStrength.TrungBinh => Theme.Warn,
             _ => Theme.Ok,
         };
-        _fill.Width = _barWidth * pct / 100;
+        _fill.Width = _bar.ClientSize.Width * pct / 100;
         _fill.BackColor = c;
         _strengthLabel.Text = Text.Text.Length == 0 ? "" : "Độ mạnh: " + PasswordTools.StrengthText(level);
         _strengthLabel.ForeColor = c;

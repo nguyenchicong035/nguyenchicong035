@@ -25,22 +25,21 @@ internal sealed class MainForm : Form
 
     public MainForm(string[]? initialFiles = null)
     {
+        DpiLayout.Begin(this);
         _initialFiles = initialFiles ?? Array.Empty<string>();
         Text = "CA05 Mã hóa – Mã hóa tệp đầu cuối";
         Icon = Theme.AppIcon;
         BackColor = Theme.Bg;
         Font = Theme.F(9.5f);
         StartPosition = FormStartPosition.CenterScreen;
-        var wa = Screen.PrimaryScreen?.WorkingArea ?? new Rectangle(0, 0, 1366, 768);
-        Size = new Size(Math.Min(1280, wa.Width - 40), Math.Min(800, wa.Height - 40));
-        MinimumSize = new Size(980, 600);
+        Size = new Size(1280, 800);
         AllowDrop = true;
         DragEnter += OnDragEnter;
         DragDrop += OnDragDrop;
         Shown += (_, _) => { if (_initialFiles.Length > 0) HandleDropped(_initialFiles); };
         BuildIcons();
 
-        var tabs = new TabControl { Dock = DockStyle.Fill, Font = Theme.F(10f, FontStyle.Bold), Padding = new Point(18, 6) };
+        var tabs = new TabControl { Dock = DockStyle.Fill, Font = Theme.F(10f, FontStyle.Bold), Padding = new Point(12, 6), Multiline = true };
         var tFiles = new TabPage("  🗂  Tệp & Mã hóa  ") { BackColor = Theme.Bg };
         var tClean = new TabPage("  🧹  Dọn dung lượng  ") { BackColor = Theme.Bg };
         var tHist = new TabPage("  🕘  Lịch sử & Báo cáo  ") { BackColor = Theme.Bg };
@@ -53,27 +52,33 @@ internal sealed class MainForm : Form
             if (tabs.SelectedTab == tHist) RefreshHistory();
             else if (tabs.SelectedTab == tClean) _cleanup.SetFolder(_current);
         };
-        BuildFileTab(tFiles);
-        _cleanup.Build(tClean);
-        BuildHistoryTab(tHist);
+        BuildFileTab(DpiLayout.TabBody(tFiles, 310));
+        _cleanup.Build(DpiLayout.TabBody(tClean, 440));
+        BuildHistoryTab(DpiLayout.TabBody(tHist, 270));
         Controls.Add(tabs);
         Controls.Add(BuildHeader());      // thanh công cụ (tên phần mềm + nút)
-        Controls.Add(new VgcaHeader());   // thanh VGCA trên cùng
+        var brandHeader = new VgcaHeader();
+        Controls.Add(brandHeader);       // thanh VGCA trên cùng
+        void AdaptHeader() => brandHeader.Visible = ClientSize.Height >= DpiLayout.Px(this, 440);
+        ClientSizeChanged += (_, _) => AdaptHeader();
+        Load += (_, _) => AdaptHeader();
 
         LoadDrives();
         Navigate(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        DpiLayout.End(this, scrollable: false, minimum: new Size(480, 340));
     }
 
     // ================================================================== khung
     private Control BuildHeader()
     {
-        var h = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = Theme.Navy };
+        var flow = DpiLayout.Toolbar(Theme.Navy, new Padding(8, 4, 8, 4));
+        var title = new Panel { Width = 320, Height = 48, BackColor = Theme.Navy, Margin = new Padding(0, 0, 10, 0) };
         if (Theme.Logo != null)
-            h.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(34, 44), Location = new Point(12, 4), BackColor = Theme.Navy });
-        h.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(14f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(54, 7), BackColor = Theme.Navy });
-        h.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối · AES-256-GCM", Font = Theme.F(8.5f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(56, 30), BackColor = Theme.Navy });
+            title.Controls.Add(new PictureBox { Image = Theme.Logo, SizeMode = PictureBoxSizeMode.Zoom, Size = new Size(34, 44), Location = new Point(4, 2), BackColor = Theme.Navy });
+        title.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(14f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(46, 4), BackColor = Theme.Navy });
+        title.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối · AES-256-GCM", Font = Theme.F(8.5f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(48, 28), BackColor = Theme.Navy });
+        flow.Controls.Add(title);
 
-        var flow = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 640, FlowDirection = FlowDirection.RightToLeft, BackColor = Theme.Navy, Padding = new Padding(0, 8, 10, 0) };
         var lockBtn = ThemeButton.Make("🔒 Khóa", Theme.Red, Theme.FromHex("#B5372C"), 92, 36);
         lockBtn.Click += (_, _) => LockApp();
         var chg = ThemeButton.Make("Đổi mật khẩu", Theme.Teal, Theme.TealDark, 120, 36);
@@ -84,9 +89,12 @@ internal sealed class MainForm : Form
         var shell = ThemeButton.Make(ShellIntegration.IsInstalled() ? "✓ Menu chuột phải" : "Menu chuột phải", Theme.Navy, Theme.NavyDark, 160, 36);
         shell.FlatAppearance.BorderColor = Color.White; shell.FlatAppearance.BorderSize = 1;
         shell.Click += (_, _) => ToggleShell(shell);
-        foreach (var b in new[] { lockBtn, chg, gen, shell }) { b.Margin = new Padding(6, 0, 0, 0); flow.Controls.Add(b); }
-        h.Controls.Add(flow);
-        return h;
+        foreach (var b in new[] { shell, gen, chg, lockBtn })
+        {
+            b.Margin = new Padding(0, 6, 6, 6);
+            flow.Controls.Add(b);
+        }
+        return flow;
     }
 
     private void BuildIcons()
@@ -133,15 +141,15 @@ internal sealed class MainForm : Form
     }
 
     // ================================================================== Trang tệp
-    private void BuildFileTab(TabPage tab)
+    private void BuildFileTab(Control tab)
     {
         // Thanh thao tác
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, BackColor = Theme.Bg, Padding = new Padding(8, 8, 8, 0) };
+        var actions = DpiLayout.Toolbar(Theme.Bg, new Padding(8, 8, 8, 4));
         void Add(string text, Color c, Color hover, int w, Action act, Color? fore = null)
         {
             var b = ThemeButton.Make(text, c, hover, w, 38);
             if (fore != null) b.ForeColor = fore.Value;
-            b.Margin = new Padding(0, 0, 6, 0);
+            b.Margin = new Padding(0, 0, 6, 4);
             b.Click += (_, _) => act();
             actions.Controls.Add(b);
         }
@@ -171,8 +179,8 @@ internal sealed class MainForm : Form
         nav.Controls.Add(refresh);
 
         // Cây thư mục + danh sách tệp
-        var split = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 260, BackColor = Theme.Line };
-        _tree = new TreeView { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, Font = Theme.F(10f), ImageList = _icons, HideSelection = false, ItemHeight = 24, FullRowSelect = true, ShowLines = false };
+        var split = new SplitContainer { Dock = DockStyle.Fill, Size = new Size(800, 400), SplitterDistance = 240, BackColor = Theme.Line };
+        _tree = new TreeView { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, Font = Theme.F(10f), ImageList = _icons, HideSelection = false, FullRowSelect = true, ShowLines = false };
         _tree.BeforeExpand += (_, e) => ExpandNode(e.Node!);
         _tree.NodeMouseClick += (_, e) => { if (e.Node?.Tag is string p) Navigate(p); };
         split.Panel1.Controls.Add(_tree);
@@ -193,7 +201,7 @@ internal sealed class MainForm : Form
         _list.ContextMenuStrip = BuildContextMenu();
         split.Panel2.Controls.Add(_list);
 
-        _status = new Label { Dock = DockStyle.Bottom, Height = 28, Font = Theme.F(9f), ForeColor = Theme.Text, BackColor = Theme.FromHex("#F7F9FA"), Padding = new Padding(10, 6, 0, 0) };
+        _status = new Label { Dock = DockStyle.Bottom, Height = 28, Font = Theme.F(9f), AutoEllipsis = true, ForeColor = Theme.Text, BackColor = Theme.FromHex("#F7F9FA"), Padding = new Padding(10, 6, 0, 0) };
 
         tab.Controls.Add(split);
         tab.Controls.Add(_status);
@@ -490,11 +498,16 @@ internal sealed class MainForm : Form
 
     private string? InputBox(string title, string label, string value)
     {
-        using var f = new Form
-        {
-            Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(420, 130), MaximizeBox = false, MinimizeBox = false, BackColor = Theme.Bg, Font = Theme.F(10f), Icon = Theme.AppIcon,
-        };
+        using var f = new Form();
+        DpiLayout.Begin(f);
+        f.Text = title;
+        f.FormBorderStyle = FormBorderStyle.FixedDialog;
+        f.StartPosition = FormStartPosition.CenterParent;
+        f.ClientSize = new Size(420, 130);
+        f.MaximizeBox = f.MinimizeBox = false;
+        f.BackColor = Theme.Bg;
+        f.Font = Theme.F(10f);
+        f.Icon = Theme.AppIcon;
         f.Controls.Add(new Label { Text = label, AutoSize = true, Location = new Point(16, 14) });
         var tb = new TextBox { Text = value, Location = new Point(16, 38), Width = 388, Font = Theme.F(11f) };
         var ok = ThemeButton.Make("Đồng ý", Theme.Teal, Theme.TealDark, 100, 34);
@@ -503,6 +516,7 @@ internal sealed class MainForm : Form
         f.Controls.Add(tb);
         f.Controls.Add(ok);
         f.AcceptButton = ok;
+        DpiLayout.End(f);
         f.Shown += (_, _) => { tb.Focus(); tb.SelectAll(); };
         return f.ShowDialog(this) == DialogResult.OK ? tb.Text : null;
     }
@@ -675,14 +689,14 @@ internal sealed class MainForm : Form
     }
 
     // ================================================================== Lịch sử & báo cáo
-    private void BuildHistoryTab(TabPage tab)
+    private void BuildHistoryTab(Control tab)
     {
-        var bar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(8, 8, 8, 0), BackColor = Theme.Bg };
+        var bar = DpiLayout.Toolbar(Theme.Bg, new Padding(8, 8, 8, 4));
         void Add(string text, Color c, Color hover, int w, Action act, Color? fore = null)
         {
             var b = ThemeButton.Make(text, c, hover, w, 38);
             if (fore != null) b.ForeColor = fore.Value;
-            b.Margin = new Padding(0, 0, 6, 0);
+            b.Margin = new Padding(0, 0, 6, 4);
             b.Click += (_, _) => act();
             bar.Controls.Add(b);
         }
@@ -693,8 +707,8 @@ internal sealed class MainForm : Form
         Add("Xóa nhật ký", Theme.Red, Theme.FromHex("#B5372C"), 120, ClearHistory);
 
         var top = new Panel { Dock = DockStyle.Top, Height = 40, BackColor = Theme.Bg, Padding = new Padding(10, 6, 10, 4) };
-        _histSummary = new Label { Dock = DockStyle.Left, AutoSize = false, Width = 600, Font = Theme.F(10f, FontStyle.Bold), ForeColor = Theme.Navy, TextAlign = ContentAlignment.MiddleLeft };
-        _histSearch = new TextBox { Dock = DockStyle.Right, Width = 260, Font = Theme.F(10f), PlaceholderText = "Tìm theo tên tệp ..." };
+        _histSummary = new Label { Dock = DockStyle.Fill, AutoSize = false, AutoEllipsis = true, Font = Theme.F(10f, FontStyle.Bold), ForeColor = Theme.Navy, TextAlign = ContentAlignment.MiddleLeft };
+        _histSearch = new TextBox { Dock = DockStyle.Right, Width = 190, Font = Theme.F(10f), PlaceholderText = "Tìm theo tên tệp ..." };
         _histSearch.TextChanged += (_, _) => RefreshHistory();
         top.Controls.Add(_histSummary);
         top.Controls.Add(_histSearch);
@@ -792,11 +806,16 @@ internal sealed class MainForm : Form
 
     private string? InputPassword(string title, string label)
     {
-        using var f = new Form
-        {
-            Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
-            ClientSize = new Size(420, 136), MaximizeBox = false, MinimizeBox = false, BackColor = Theme.Bg, Font = Theme.F(10f), Icon = Theme.AppIcon,
-        };
+        using var f = new Form();
+        DpiLayout.Begin(f);
+        f.Text = title;
+        f.FormBorderStyle = FormBorderStyle.FixedDialog;
+        f.StartPosition = FormStartPosition.CenterParent;
+        f.ClientSize = new Size(420, 136);
+        f.MaximizeBox = f.MinimizeBox = false;
+        f.BackColor = Theme.Bg;
+        f.Font = Theme.F(10f);
+        f.Icon = Theme.AppIcon;
         f.Controls.Add(new Label { Text = label, AutoSize = true, Location = new Point(16, 14) });
         var pb = new PasswordBox(388) { Location = new Point(16, 38) };
         var ok = ThemeButton.Make("Đồng ý", Theme.Teal, Theme.TealDark, 100, 34);
@@ -805,6 +824,7 @@ internal sealed class MainForm : Form
         f.Controls.Add(pb);
         f.Controls.Add(ok);
         f.AcceptButton = ok;
+        DpiLayout.End(f);
         f.Shown += (_, _) => pb.Text.Focus();
         return f.ShowDialog(this) == DialogResult.OK ? pb.Text.Text : null;
     }

@@ -11,6 +11,7 @@ internal sealed class PasswordGenForm : Form
 
     public PasswordGenForm()
     {
+        DpiLayout.Begin(this);
         Text = "Tạo mật khẩu mới";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
@@ -49,6 +50,7 @@ internal sealed class PasswordGenForm : Form
         Controls.Add(copy); Controls.Add(regen);
 
         Gen();
+        DpiLayout.End(this);
     }
 
     private CheckBox Chk(string text, int x, int y, bool on)

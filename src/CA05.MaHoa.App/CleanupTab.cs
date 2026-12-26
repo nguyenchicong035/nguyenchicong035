@@ -23,7 +23,7 @@ internal sealed class CleanupTab
 
     public CleanupTab(Form owner, ImageList icons) { _owner = owner; _icons = icons; }
 
-    public void Build(TabPage tab)
+    public void Build(Control tab)
     {
         var nav = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Theme.Bg, Padding = new Padding(8, 7, 8, 5) };
         var pick = ThemeButton.Make("Chọn thư mục", Theme.Navy, Theme.NavyDark, 130, 32);
@@ -40,10 +40,10 @@ internal sealed class CleanupTab
         // Biểu đồ cột dung lượng theo nhóm
         _chart = new Panel { Dock = DockStyle.Top, Height = 92, BackColor = Theme.Card };
         _chart.Paint += DrawChart;
-        _barInfo = new Label { Dock = DockStyle.Top, Height = 24, Font = Theme.F(9f), ForeColor = Theme.Muted, BackColor = Theme.Card, Padding = new Padding(10, 4, 0, 0) };
+        _barInfo = new Label { Dock = DockStyle.Top, Height = 24, AutoEllipsis = true, Font = Theme.F(9f), ForeColor = Theme.Muted, BackColor = Theme.Card, Padding = new Padding(10, 4, 0, 0) };
 
         // Bộ lọc
-        var filter = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, BackColor = Theme.Bg, Padding = new Padding(8, 8, 8, 0) };
+        var filter = DpiLayout.Toolbar(Theme.Bg, new Padding(8, 8, 8, 4));
         Label Lbl(string t) => new() { Text = t, AutoSize = true, Font = Theme.F(9f), Margin = new Padding(6, 8, 2, 0), ForeColor = Theme.Text };
         _catFilter = Combo(new[] { "Tất cả nhóm" }, 150);
         _extFilter = Combo(new[] { "Tất cả định dạng" }, 150);
@@ -54,12 +54,12 @@ internal sealed class CleanupTab
         filter.Controls.AddRange(new Control[] { Lbl("Nhóm:"), _catFilter, Lbl("Định dạng:"), _extFilter, Lbl("Dung lượng:"), _bucketFilter, _onlyJunk });
 
         // Thanh thao tác
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 46, BackColor = Theme.Bg, Padding = new Padding(8, 6, 8, 0) };
+        var actions = DpiLayout.Toolbar(Theme.Bg, new Padding(8, 6, 8, 4));
         void Act(string t, Color c, Color h, int w, Action a, Color? fore = null)
         {
             var b = ThemeButton.Make(t, c, h, w, 34);
             if (fore != null) b.ForeColor = fore.Value;
-            b.Margin = new Padding(0, 0, 6, 0);
+            b.Margin = new Padding(0, 0, 6, 4);
             b.Click += (_, _) => a();
             actions.Controls.Add(b);
         }
@@ -76,7 +76,7 @@ internal sealed class CleanupTab
         _list.Columns.Add("Ngày sửa", 130);
         _list.Columns.Add("Ghi chú", 220);
 
-        _summary = new Label { Dock = DockStyle.Bottom, Height = 28, Font = Theme.F(9f), ForeColor = Theme.Text, BackColor = Theme.FromHex("#F7F9FA"), Padding = new Padding(10, 6, 0, 0) };
+        _summary = new Label { Dock = DockStyle.Bottom, Height = 28, AutoEllipsis = true, Font = Theme.F(9f), ForeColor = Theme.Text, BackColor = Theme.FromHex("#F7F9FA"), Padding = new Padding(10, 6, 0, 0) };
 
         tab.Controls.Add(_list);
         tab.Controls.Add(_summary);
@@ -187,25 +187,37 @@ internal sealed class CleanupTab
     {
         var g = e.Graphics;
         g.Clear(Theme.Card);
+        int S(int n) => DpiLayout.Px(_chart, n);
+        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
         if (_result == null)
         {
-            TextRenderer.DrawText(g, "Chọn thư mục và bấm \"Quét dung lượng\" để xem phân loại theo nhóm.", Theme.F(9f),
-                new Point(12, 36), Theme.Muted);
+            using var font = Theme.F(9f);
+            var area = Rectangle.Inflate(_chart.ClientRectangle, -S(12), -S(6));
+            if (area.Width > 0 && area.Height > 0)
+                TextRenderer.DrawText(g, "Chọn thư mục và bấm \"Quét dung lượng\" để xem phân loại theo nhóm.", font, area, Theme.Muted,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
             return;
         }
         var byCat = _result.SizeByCategory.OrderByDescending(kv => kv.Value).ToList();
         if (byCat.Count == 0) return;
         long max = byCat.Max(kv => kv.Value);
-        int x = 14, w = Math.Max(90, (_chart.Width - 28) / Math.Max(byCat.Count, 1) - 8), top = 10, maxH = 46;
+        int x = S(14), gap = S(8), top = S(10), maxH = S(46);
+        int cell = (_chart.ClientSize.Width - 2 * x) / byCat.Count;
+        if (cell <= 0) return;
+        int w = Math.Max(1, cell - gap);
         foreach (var kv in byCat)
         {
-            int h = max > 0 ? (int)(maxH * kv.Value / max) : 0;
-            var rect = new Rectangle(x, top + (maxH - h), w, Math.Max(h, 2));
+            int h = max > 0 ? (int)(maxH * (double)kv.Value / max) : 0;
+            var rect = new Rectangle(x, top + (maxH - h), w, Math.Max(h, S(2)));
             using var b = new SolidBrush(kv.Key == FileCategory.TepRac ? Theme.Bad : Theme.Teal);
             g.FillRectangle(b, rect);
-            TextRenderer.DrawText(g, DiskScanner.CategoryText(kv.Key), Theme.F(8f), new Rectangle(x, top + maxH + 2, w + 6, 14), Theme.Text, TextFormatFlags.HorizontalCenter);
-            TextRenderer.DrawText(g, OperationHistory.HumanSize(kv.Value), Theme.F(8f, FontStyle.Bold), new Rectangle(x, top + maxH + 16, w + 6, 14), Theme.Navy, TextFormatFlags.HorizontalCenter);
-            x += w + 8;
+            string label = DiskScanner.CategoryText(kv.Key);
+            string value = OperationHistory.HumanSize(kv.Value);
+            using var lf = Theme.FitFont(g, label, cell, 8f);
+            using var vf = Theme.FitFont(g, value, cell, 8f, FontStyle.Bold);
+            TextRenderer.DrawText(g, label, lf, new Rectangle(x, top + maxH + S(2), cell, S(14)), Theme.Text, flags);
+            TextRenderer.DrawText(g, value, vf, new Rectangle(x, top + maxH + S(16), cell, S(14)), Theme.Navy, flags);
+            x += cell;
         }
     }
 

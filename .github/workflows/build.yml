@@ -1,11 +1,11 @@
 name: Build & Release
 
 # Kiểm thử, đóng gói CA05 Mã hóa (chạy không cần cài .NET), làm rối mã chính, tự kiểm tra trên Windows,
-# rồi phát hành. Phát hành: Releases -> Draft a new release -> tạo tag v1.0.0 (khớp <Version> trong csproj).
+# rồi phát hành. Phát hành: Releases -> Draft a new release -> tạo tag v1.1.1 (khớp <Version> trong csproj).
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/windows11-dpi]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -22,6 +22,13 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Kiem tra tag phat hanh
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -Pattern '<Version>(.*?)</Version>').Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$v") { throw "Tag phat hanh phai khop phien ban v$v" }
+
       - name: Kiem thu loi ma hoa
         run: dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 
@@ -33,7 +40,8 @@ jobs:
       - name: Lam roi ma chinh (chong dich nguoc)
         shell: pwsh
         run: |
-          dotnet tool install --global Obfuscar.GlobalTool
+          # Phiên bản đã đóng gói thành công ở bản gốc; v3 thay đổi cách xử lý đường dẫn cấu hình.
+          dotnet tool install --global Obfuscar.GlobalTool --version 2.2.50
           obfuscar.console build/obfuscar.xml
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist/_obf/CA05_MaHoa.dll)) { throw "Lam roi ma khong thanh cong" }
           Copy-Item dist/_obf/CA05_MaHoa.dll dist/CA05_MaHoa/CA05_MaHoa.dll -Force
@@ -62,10 +70,28 @@ jobs:
           name: CA05_MaHoa_Windows
           path: dist/CA05_MaHoa_v*.zip*
 
+      # Một lần duy nhất: tự phát hành v1.1.1 sau khi bản sửa đã vào main và toàn bộ kiểm thử đạt.
+      # Không phát hành lại cùng tag; các phiên bản khác tiếp tục phát hành theo tag như trước.
+      - name: Kiem tra phat hanh v1.1.1
+        id: release_once
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CA05_MAHOA_VERSION == '1.1.1'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $refs = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/v$env:CA05_MAHOA_VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "Khong kiem tra duoc tag phat hanh" }
+          $existing = $refs | ConvertFrom-Json
+          if (-not ($existing | Where-Object { $_.ref -eq "refs/tags/v$env:CA05_MAHOA_VERSION" })) {
+            "publish=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          }
+
       - name: Phat hanh
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || steps.release_once.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.CA05_MAHOA_VERSION }}
+          target_commitish: ${{ github.sha }}
           files: |
             dist/CA05_MaHoa_v*.zip
             dist/CA05_MaHoa_v*.zip.sha256
