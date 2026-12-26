@@ -58,7 +58,7 @@ internal sealed class UpdateDialog : Form
                 _message.Text = $"Bạn đang dùng bản mới nhất (v{current.ToString(3)}).";
             else
             {
-                _message.Text = $"Đã có phiên bản v{_release.Version} (hiện tại: v{current.ToString(3)}). Tải gói đã xác minh SHA-256?";
+                _message.Text = $"Đã có phiên bản v{_release.Version} (hiện tại: v{current.ToString(3)}). Tải tệp EXE đã xác minh SHA-256?";
                 _download.Enabled = true;
             }
         }
@@ -78,14 +78,14 @@ internal sealed class UpdateDialog : Form
         {
             string downloads = GetDownloadsDirectory();
             string path = await ReleaseUpdates.DownloadAsync(_client, _release, downloads, _closing.Token);
-            _message.Text = "Đã tải và xác minh gói cập nhật. Thoát CA05, giải nén vào thư mục mới rồi chạy bản mới. Giữ bản cũ đến khi kiểm tra xong.";
-            if (Ui.Ask(this, "Đã tải gói vào Downloads:\n" + path + "\n\nMở thư mục chứa gói cập nhật?"))
+            _message.Text = "Đã tải và xác minh bản cập nhật. Thoát CA05 rồi chạy tệp EXE mới trong Downloads. Giữ bản cũ đến khi kiểm tra xong.";
+            if (Ui.Ask(this, "Đã tải bản mới vào Downloads:\n" + path + "\n\nMở thư mục chứa bản cập nhật?"))
                 Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
         }
         catch (OperationCanceledException) when (_closing.IsCancellationRequested) { }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException)
         {
-            _message.Text = "Không thể tải hoặc xác minh gói cập nhật: " + ex.Message;
+            _message.Text = "Không thể tải hoặc xác minh bản cập nhật: " + ex.Message;
             _download.Enabled = true;
         }
     }

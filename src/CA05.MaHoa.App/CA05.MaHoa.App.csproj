@@ -32,12 +32,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="logo.png"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <EmbeddedResource Include="logo.png" />
     <EmbeddedResource Include="app.ico" />
     <EmbeddedResource Include="logo_coyeu.png" />
     <EmbeddedResource Include="logo_gca.png" />
     <EmbeddedResource Include="trongdong.png" />
   </ItemGroup>
+
+  <Target Name="UseObfuscatedAssemblyForBundle" BeforeTargets="GenerateSingleFileBundle"
+          Condition="'$(PublishSingleFile)' == 'true' and '$(ObfuscatedAssemblyPath)' != ''">
+    <ItemGroup>
+      <FilesToBundle Remove="@(FilesToBundle)"
+                     Condition="'%(FilesToBundle.RelativePath)' == 'CA05_MaHoa.dll'" />
+      <FilesToBundle Include="$(MSBuildProjectDirectory)/$(ObfuscatedAssemblyPath)" RelativePath="CA05_MaHoa.dll" />
+    </ItemGroup>
+  </Target>
 
 </Project>

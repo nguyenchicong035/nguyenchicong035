@@ -34,67 +34,57 @@ jobs:
       - name: Kiem thu loi ma hoa
         run: dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 
-      - name: Dong goi (thu muc chay doc lap, mot thu muc)
+      - name: Tao assembly de lam roi ma
         run: >
           dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained
-          -p:PublishSingleFile=false -o dist/CA05_MaHoa
+          -p:PublishSingleFile=false -p:DebugType=none -o dist/CA05_MaHoa
 
       - name: Lam roi ma chinh (chong dich nguoc)
         shell: pwsh
         run: |
-          # Phiên bản đã đóng gói thành công ở bản gốc; v3 thay đổi cách xử lý đường dẫn cấu hình.
           dotnet tool install --global Obfuscar.GlobalTool --version 2.2.50
           obfuscar.console build/obfuscar.xml
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist/_obf/CA05_MaHoa.dll)) { throw "Lam roi ma khong thanh cong" }
-          Copy-Item dist/_obf/CA05_MaHoa.dll dist/CA05_MaHoa/CA05_MaHoa.dll -Force
-          Remove-Item dist/_obf -Recurse -Force
+
+      - name: Dong goi thanh mot EXE
+        run: >
+          dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none
+          -p:ObfuscatedAssemblyPath=../../dist/_obf/CA05_MaHoa.dll -o dist/single
+
+      - name: Xac nhan chi co mot tep EXE
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem dist/single -File)
+          if ($files.Count -ne 1 -or $files[0].Name -ne "CA05_MaHoa.exe") {
+            throw "Ban phat hanh phai chi co mot tep CA05_MaHoa.exe: $($files.Name -join ', ')"
+          }
 
       - name: Tu kiem tra tren Windows that
         shell: pwsh
         run: |
           # App la WinExe (GUI) -> phai Start-Process -Wait de cho chay xong va lay dung ma thoat
-          $p = Start-Process -FilePath "dist/CA05_MaHoa/CA05_MaHoa.exe" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
+          $p = Start-Process -FilePath "dist/single/CA05_MaHoa.exe" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
           if (Test-Path selftest.txt) { Get-Content selftest.txt } else { throw "Khong tao duoc selftest.txt (app khong chay)" }
           if ($p.ExitCode -ne 0) { throw "Tu kiem tra that bai (ma thoat $($p.ExitCode))" }
 
-      - name: Nen goi phat hanh
+      - name: Dat ten ban phat hanh
         shell: pwsh
         run: |
           $v = (Select-String -Path src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -Pattern '<Version>(.*?)</Version>').Matches[0].Groups[1].Value
-          Copy-Item MaHoa/HUONG_DAN.txt dist/CA05_MaHoa/HUONG_DAN.txt -ErrorAction SilentlyContinue
-          Copy-Item HUONG_DAN.txt dist/CA05_MaHoa/HUONG_DAN.txt -ErrorAction SilentlyContinue
-          Compress-Archive -Path dist/CA05_MaHoa -DestinationPath "dist/CA05_MaHoa_v$v.zip" -Force
-          (Get-FileHash "dist/CA05_MaHoa_v$v.zip" -Algorithm SHA256).Hash | Out-File "dist/CA05_MaHoa_v$v.zip.sha256" -Encoding ascii
+          Move-Item dist/single/CA05_MaHoa.exe "dist/CA05_MaHoa_v$v.exe"
           "CA05_MAHOA_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding ascii
 
       - uses: actions/upload-artifact@v4
         with:
           name: CA05_MaHoa_Windows
-          path: dist/CA05_MaHoa_v*.zip*
-
-      # Một lần duy nhất: tự phát hành v1.1.1 sau khi bản sửa đã vào main và toàn bộ kiểm thử đạt.
-      # Không phát hành lại cùng tag; các phiên bản khác tiếp tục phát hành theo tag như trước.
-      - name: Kiem tra phat hanh v1.1.1
-        id: release_once
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && env.CA05_MAHOA_VERSION == '1.1.1'
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $refs = gh api "repos/$env:GITHUB_REPOSITORY/git/matching-refs/tags/v$env:CA05_MAHOA_VERSION"
-          if ($LASTEXITCODE -ne 0) { throw "Khong kiem tra duoc tag phat hanh" }
-          $existing = $refs | ConvertFrom-Json
-          if (-not ($existing | Where-Object { $_.ref -eq "refs/tags/v$env:CA05_MAHOA_VERSION" })) {
-            "publish=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          }
+          path: dist/CA05_MaHoa_v*.exe
 
       - name: Phat hanh
-        if: startsWith(github.ref, 'refs/tags/v') || steps.release_once.outputs.publish == 'true'
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.CA05_MAHOA_VERSION }}
-          target_commitish: ${{ github.sha }}
-          files: |
-            dist/CA05_MaHoa_v*.zip
-            dist/CA05_MaHoa_v*.zip.sha256
+          files: dist/CA05_MaHoa_v*.exe
+          fail_on_unmatched_files: true
           generate_release_notes: true
