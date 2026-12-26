@@ -51,9 +51,9 @@ dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o dist/CA05_MaHoa
 ```
 
-Để GitHub Actions làm rối mã, kiểm thử và phát hành, đẩy tag `v1.2.0` (khớp `<Version>` trong
+Để GitHub Actions làm rối mã, kiểm thử và phát hành, đẩy tag `v1.2.1` (khớp `<Version>` trong
 `src/CA05.MaHoa.App/CA05.MaHoa.App.csproj`). Actions sẽ kiểm thử, đóng gói, làm rối mã, **chạy thử trên Windows**
-rồi gắn duy nhất `CA05_MaHoa_v1.2.0.exe` vào bản phát hành.
+rồi gắn duy nhất `CA05_MaHoa_v1.2.1.exe` vào bản phát hành.
 
 ## Cài đặt (người dùng)
 
