@@ -40,7 +40,8 @@ jobs:
       - name: Lam roi ma chinh (chong dich nguoc)
         shell: pwsh
         run: |
-          dotnet tool install --global Obfuscar.GlobalTool
+          # Phiên bản đã đóng gói thành công ở bản gốc; v3 thay đổi cách xử lý đường dẫn cấu hình.
+          dotnet tool install --global Obfuscar.GlobalTool --version 2.2.50
           obfuscar.console build/obfuscar.xml
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path dist/_obf/CA05_MaHoa.dll)) { throw "Lam roi ma khong thanh cong" }
           Copy-Item dist/_obf/CA05_MaHoa.dll dist/CA05_MaHoa/CA05_MaHoa.dll -Force
