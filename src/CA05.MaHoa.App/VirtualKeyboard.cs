@@ -18,6 +18,7 @@ internal sealed class VirtualKeyboard : Form
 
     public VirtualKeyboard(TextBox target, IWin32Window owner)
     {
+        DpiLayout.Begin(this);
         _target = target;
         Text = "Bàn phím ảo";
         FormBorderStyle = FormBorderStyle.FixedToolWindow;
@@ -69,6 +70,7 @@ internal sealed class VirtualKeyboard : Form
         done.Location = new Point(ClientSize.Width - x0 - keyW * 2, by);
         done.Click += (_, _) => Close();
         Controls.Add(done);
+        DpiLayout.End(this);
     }
 
     private static Button MakeKey(string text, int w, int h)

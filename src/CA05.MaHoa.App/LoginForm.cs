@@ -13,9 +13,11 @@ internal sealed class LoginForm : Form
     private Label _hint = null!;
     private LinkLabel _reset = null!;
     private int _attempts;
+    private Panel _brand = null!;
 
     public LoginForm()
     {
+        DpiLayout.Begin(this);
         Text = "CA05 Mã hóa – Đăng nhập";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -28,14 +30,24 @@ internal sealed class LoginForm : Form
         BuildChrome();
         SetMode(!MasterPassword.IsConfigured);
         AcceptButton = _go;
+        DpiLayout.End(this, scrollable: false);
+        ClientSizeChanged += (_, _) => AdaptBrand();
+        Load += (_, _) => AdaptBrand();
+    }
+
+    private void AdaptBrand()
+    {
+        // Trên màn hình nhỏ, ưu tiên để toàn bộ vùng nhập mật khẩu có thể sử dụng.
+        _brand.Visible = ClientSize.Width >= DpiLayout.Px(this, 750) &&
+                         ClientSize.Height >= DpiLayout.Px(this, 430);
     }
 
     private void BuildChrome()
     {
         // Cột trái màu navy, nền họa tiết trống đồng Đông Sơn – logo Ban Cơ yếu đặt lớn ở giữa.
-        var left = new BufferedPanel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
-        left.Paint += OnBrandPaint;
-        Controls.Add(left);
+        _brand = new BufferedPanel { Dock = DockStyle.Left, Width = 300, BackColor = Theme.Navy };
+        _brand.Paint += OnBrandPaint;
+        Controls.Add(_brand);
     }
 
     /// <summary>Panel có double-buffer để vẽ nền họa tiết mượt, không nhấp nháy.</summary>
@@ -52,6 +64,8 @@ internal sealed class LoginForm : Form
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
         var rect = p.ClientRectangle;
+        if (rect.Width <= 0 || rect.Height <= 0) return;
+        int S(int pixels) => DpiLayout.Px(p, pixels);
 
         // Nền chuyển sắc navy (trên sáng hơn, dưới trầm)
         using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(
@@ -62,14 +76,14 @@ internal sealed class LoginForm : Form
         var drum = Theme.Drum;
         if (drum != null)
         {
-            int dh = 360, dw = (int)(drum.Width * (dh / (float)drum.Height));
-            var dr = new Rectangle((p.Width - dw) / 2, 54, dw, dh);
+            int dh = S(360), dw = (int)(drum.Width * (dh / (float)drum.Height));
+            var dr = new Rectangle((p.Width - dw) / 2, S(54), dw, dh);
             Theme.DrawTinted(g, drum, dr, Color.FromArgb(150, 185, 214), 0.11f);
         }
 
         int cx = p.Width / 2;
-        int maxW = p.Width - 28;            // chừa lề hai bên để chữ không chạm mép
-        const TextFormatFlags Center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter;
+        int maxW = Math.Max(1, p.Width - S(28));            // chừa lề hai bên để chữ không chạm mép
+        const TextFormatFlags Center = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
         void DrawFit(string text, int top, int h, Color color, float startPt, FontStyle style)
         {
             using var f = Theme.FitFont(g, text, maxW, startPt, style);
@@ -84,52 +98,58 @@ internal sealed class LoginForm : Form
 
         // Huy hiệu Ban Cơ yếu Chính phủ – lớn, ở giữa phía trên
         var coyeu = Theme.CoYeuLogo;
-        int y = 22;
+        int y = S(22);
         if (coyeu != null)
         {
-            int h = 150, w = (int)(coyeu.Width * (h / (float)coyeu.Height));
+            int h = S(150), w = (int)(coyeu.Width * (h / (float)coyeu.Height));
             g.DrawImage(coyeu, cx - w / 2, y, w, h);
-            y += h + 8;
+            y += h + S(8);
         }
-        DrawFit("BAN CƠ YẾU CHÍNH PHỦ", y, 24, Color.White, 13f, FontStyle.Bold);
-        y += 26;
-        DrawFit("Cục Chứng thực số và Bảo mật thông tin", y, 18, Color.FromArgb(188, 208, 224), 9.5f, FontStyle.Regular);
-        y += 26;
+        DrawFit("BAN CƠ YẾU CHÍNH PHỦ", y, S(24), Color.White, 13f, FontStyle.Bold);
+        y += S(26);
+        DrawFit("Cục Chứng thực số và Bảo mật thông tin", y, S(18), Color.FromArgb(188, 208, 224), 9.5f, FontStyle.Regular);
+        y += S(26);
 
         // Vạch ngăn mảnh
         using (var pen = new Pen(Color.FromArgb(70, 255, 255, 255)))
-            g.DrawLine(pen, 40, y, p.Width - 40, y);
-        y += 16;
+            g.DrawLine(pen, S(40), y, p.Width - S(40), y);
+        y += S(16);
 
         // Hàng dưới: HAI đơn vị riêng biệt – mỗi logo một nhãn canh giữa ngay dưới.
         var anm = Theme.Logo;
         var vgca = Theme.VgcaLogo;
-        int anmH = 76, anmW = anm != null ? (int)(anm.Width * (anmH / (float)anm.Height)) : 0;
-        int vgcaH = 44, vgcaW = vgca != null ? (int)(vgca.Width * (vgcaH / (float)vgca.Height)) : 0;
-        int half = 124;                 // khoảng cách giữa tâm hai nhóm logo
+        int anmH = S(76), anmW = anm != null ? (int)(anm.Width * (anmH / (float)anm.Height)) : 0;
+        int vgcaH = S(44), vgcaW = vgca != null ? (int)(vgca.Width * (vgcaH / (float)vgca.Height)) : 0;
+        int half = S(124);                 // khoảng cách giữa tâm hai nhóm logo
         int lx = cx - half / 2;         // tâm nhóm An ninh mạng
         int rCx = cx + half / 2;        // tâm nhóm VGCA
         int rowTop = y;
         if (anm != null) g.DrawImage(anm, lx - anmW / 2, rowTop, anmW, anmH);
         if (vgca != null) g.DrawImage(vgca, rCx - vgcaW / 2, rowTop + (anmH - vgcaH) / 2, vgcaW, vgcaH);
-        int capY = rowTop + anmH + 6;
-        int boxW = half - 6;            // mỗi nhãn gói trong nửa phần, không chạm nhau
-        DrawFitAt("Cục An ninh mạng", lx, capY, 18, boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
-        DrawFitAt("VGCA", rCx, capY, 18, boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
+        int capY = rowTop + anmH + S(6);
+        int boxW = half - S(6);            // mỗi nhãn gói trong nửa phần, không chạm nhau
+        DrawFitAt("Cục An ninh mạng", lx, capY, S(18), boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
+        DrawFitAt("VGCA", rCx, capY, S(18), boxW, Color.FromArgb(188, 208, 224), 9f, FontStyle.Regular);
 
         // Dòng cuối panel
-        DrawFit("CA05 – Mã hóa tệp đầu cuối", p.Height - 30, 22, Color.FromArgb(150, 185, 214), 9.5f, FontStyle.Bold);
+        DrawFit("CA05 – Mã hóa tệp đầu cuối", p.Height - S(30), S(22), Color.FromArgb(150, 185, 214), 9.5f, FontStyle.Bold);
     }
 
     private void SetMode(bool setup)
     {
         _setup = setup;
+        _lockTimer?.Dispose();
+        _lockTimer = null;
         foreach (Control c in Controls.OfType<Control>().Where(c => c.Tag as string == "body").ToArray())
+        {
             Controls.Remove(c);
+            c.Dispose();
+        }
 
-        var body = new Panel { Location = new Point(300, 0), Size = new Size(460, 440), BackColor = Theme.Bg, Tag = "body" };
+        // Tạo lại phần nội dung ở kích thước thiết kế, dù chuyển chế độ sau khi đã đăng nhập.
+        var body = new Panel { Size = new Size(460, 440), AutoScroll = true, BackColor = Theme.Bg, Tag = "body" };
+        body.SuspendLayout();
         body.Paint += OnBodyPaint;
-        Controls.Add(body);
 
         int x = 40, y = 46;
         body.Controls.Add(new Label
@@ -164,7 +184,7 @@ internal sealed class LoginForm : Form
         if (setup)
         {
             _pw.AttachStrength(body, new Point(x, y), 380);
-            y += 24;
+            y += 32;
             _confirmLabel = new Label { Text = "Nhập lại mật khẩu", Font = Theme.F(9f, FontStyle.Bold), ForeColor = Theme.Text, AutoSize = true, Location = new Point(x, y) };
             body.Controls.Add(_confirmLabel);
             y += 22;
@@ -195,6 +215,17 @@ internal sealed class LoginForm : Form
         _reset.LinkClicked += (_, _) => OnReset();
         body.Controls.Add(_reset);
 
+        body.ResumeLayout(false);
+        // WinForms đã scale Form nếu đổi chế độ sau khi cửa sổ được tạo.
+        // Chỉ scale panel mới, không scale lại toàn bộ Form.
+        if (IsHandleCreated && DeviceDpi != 96)
+        {
+            float factor = DeviceDpi / 96f;
+            body.Scale(new SizeF(factor, factor));
+        }
+        body.Dock = DockStyle.Fill;
+        Controls.Add(body);
+        body.SendToBack();
         AcceptButton = _go;
         _pw.Text.Focus();
         if (!setup && LoginGuard.LockedSeconds() > 0) StartLockCountdown();
@@ -252,7 +283,7 @@ internal sealed class LoginForm : Form
     private void StartLockCountdown()
     {
         _go.Enabled = false;
-        _lockTimer?.Stop();
+        _lockTimer?.Dispose();
         _lockTimer = new System.Windows.Forms.Timer { Interval = 1000 };
         _lockTimer.Tick += (_, _) =>
         {
@@ -279,6 +310,7 @@ internal sealed class LoginForm : Form
     {
         var p = (Panel)sender!;
         var g = e.Graphics;
+        if (p.Width <= 0 || p.Height <= 0) return;
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
         var bg = Theme.BackgroundImage;
         if (bg != null)
@@ -296,10 +328,16 @@ internal sealed class LoginForm : Form
             var drum = Theme.Drum;
             if (drum != null)
             {
-                int h = 300, w = (int)(drum.Width * (h / (float)drum.Height));
-                Theme.DrawTinted(g, drum, new Rectangle(p.Width - w + 120, p.Height - h + 90, w, h), Theme.Teal, 0.06f);
+                int h = DpiLayout.Px(p, 300), w = (int)(drum.Width * (h / (float)drum.Height));
+                Theme.DrawTinted(g, drum, new Rectangle(p.Width - w + DpiLayout.Px(p, 120), p.Height - h + DpiLayout.Px(p, 90), w, h), Theme.Teal, 0.06f);
             }
         }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _lockTimer?.Dispose();
+        base.Dispose(disposing);
     }
 
     private void OnReset()

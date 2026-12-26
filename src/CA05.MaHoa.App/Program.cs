@@ -83,6 +83,11 @@ internal static class Program
             byte[] u = System.Security.Cryptography.ProtectedData.Unprotect(p, e, System.Security.Cryptography.DataProtectionScope.CurrentUser);
             if (u.Length != 3) throw new Exception("DPAPI sai");
         });
+        Step("DPI PerMonitorV2", () =>
+        {
+            if (Application.HighDpiMode != HighDpiMode.PerMonitorV2)
+                throw new Exception("Ứng dụng chưa sử dụng PerMonitorV2.");
+        });
         Step("Cửa sổ đăng nhập", () => { using var f = new LoginForm(); f.CreateControl(); _ = f.Handle; });
         Step("Cửa sổ chính", () => { using var f = new MainForm(); f.CreateControl(); _ = f.Handle; });
         Step("Hộp mật khẩu / tạo mật khẩu", () =>
@@ -90,6 +95,36 @@ internal static class Program
             using var a = new PasswordPromptForm(true, 2); _ = a.Handle;
             using var b = new PasswordPromptForm(false, 1); _ = b.Handle;
             using var c = new PasswordGenForm(); _ = c.Handle;
+        });
+        Step("Bố cục thanh công cụ tự xuống dòng", () =>
+        {
+            using var host = new Form();
+            DpiLayout.Begin(host);
+            host.ClientSize = new Size(220, 240);
+            var flow = DpiLayout.Toolbar(Theme.Bg, new Padding(8, 4, 8, 4));
+            var a = ThemeButton.Make("Nút 1", Theme.Teal, Theme.TealDark, 120, 38);
+            var b = ThemeButton.Make("Nút 2", Theme.Teal, Theme.TealDark, 120, 38);
+            flow.Controls.AddRange(new Control[] { a, b });
+            host.Controls.Add(flow);
+            DpiLayout.End(host, scrollable: false);
+            _ = host.Handle;
+            host.PerformLayout();
+            flow.PerformLayout();
+            if (b.Top <= a.Top || b.Bottom > flow.ClientSize.Height)
+                throw new Exception("Thanh công cụ không đủ chỗ cho hàng thứ hai.");
+        });
+        Step("Hai tùy chọn mã hóa không bị đè lên nhau", () =>
+        {
+            using var prompt = new PasswordPromptForm(true, 1);
+            _ = prompt.Handle;
+            prompt.PerformLayout();
+            var boxes = prompt.Controls.OfType<CheckBox>().OrderBy(c => c.Top).ToArray();
+            if (boxes.Length != 2 || boxes[0].Bounds.IntersectsWith(boxes[1].Bounds) ||
+                boxes.Any(c => c.Right > prompt.ClientSize.Width))
+                throw new Exception("Tùy chọn nén/xóa bị chồng lấn hoặc cắt.");
+            var ok = (Control)prompt.AcceptButton!;
+            if (boxes[1].Bottom > ok.Top || ok.Bottom > prompt.ClientSize.Height)
+                throw new Exception("Nút Mã hóa bị cắt hoặc đè lên tùy chọn.");
         });
         Step("Báo cáo HTML", () =>
         {

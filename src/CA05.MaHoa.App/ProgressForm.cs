@@ -24,6 +24,7 @@ internal sealed class ProgressForm : Form
     public ProgressForm(string caption,
         Func<IProgress<(int, int, string, long, long)>, CancellationToken, Task> work)
     {
+        DpiLayout.Begin(this);
         _work = work;
         Text = caption;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -35,10 +36,10 @@ internal sealed class ProgressForm : Form
         Font = Theme.F(10f);
         ClientSize = new Size(470, 168);
 
-        _title = new Label { Text = caption, Font = Theme.F(11f, FontStyle.Bold), ForeColor = Theme.Navy, AutoSize = true, Location = new Point(20, 16) };
-        _detail = new Label { Text = "Đang chuẩn bị ...", Font = Theme.F(9f), ForeColor = Theme.Muted, AutoSize = false, Size = new Size(430, 18), Location = new Point(20, 44) };
+        _title = new Label { Text = caption, Font = Theme.F(11f, FontStyle.Bold), ForeColor = Theme.Navy, AutoSize = false, AutoEllipsis = true, Size = new Size(430, 24), Location = new Point(20, 16) };
+        _detail = new Label { Text = "Đang chuẩn bị ...", Font = Theme.F(9f), ForeColor = Theme.Muted, AutoSize = false, AutoEllipsis = true, Size = new Size(430, 18), Location = new Point(20, 44) };
         _bar = new ProgressBar { Location = new Point(20, 68), Size = new Size(430, 18), Style = ProgressBarStyle.Continuous, Maximum = 1000 };
-        _speed = new Label { Text = "", Font = Theme.F(9f), ForeColor = Theme.Teal, AutoSize = false, Size = new Size(430, 18), Location = new Point(20, 92) };
+        _speed = new Label { Text = "", Font = Theme.F(9f), ForeColor = Theme.Teal, AutoSize = false, AutoEllipsis = true, Size = new Size(430, 18), Location = new Point(20, 92) };
         var cancel = ThemeButton.Make("Hủy", Color.White, Theme.FromHex("#EEF2F4"), 90, 32);
         cancel.ForeColor = Theme.Text;
         cancel.Location = new Point(360, 120);
@@ -46,6 +47,7 @@ internal sealed class ProgressForm : Form
         Controls.AddRange(new Control[] { _title, _detail, _bar, _speed, cancel });
 
         Shown += async (_, _) => await RunAsync();
+        DpiLayout.End(this);
     }
 
     private async Task RunAsync()

@@ -22,6 +22,8 @@ internal sealed class VgcaHeader : Panel
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
         var rect = ClientRectangle;
+        if (rect.Width <= 0 || rect.Height <= 0) return;
+        int S(int n) => DpiLayout.Px(this, n);
 
         using (var br = new LinearGradientBrush(rect, Theme.VgcaHeaderFrom, Theme.VgcaHeaderTo, LinearGradientMode.Horizontal))
             g.FillRectangle(br, rect);
@@ -30,22 +32,22 @@ internal sealed class VgcaHeader : Panel
         var drum = Theme.Drum;
         if (drum != null)
         {
-            int dh = 150, dw = (int)(drum.Width * (dh / (float)drum.Height));
+            int dh = S(150), dw = (int)(drum.Width * (dh / (float)drum.Height));
             Theme.DrawTinted(g, drum, new Rectangle(Width / 2 - dw / 2, Height / 2 - dh / 2, dw, dh), Theme.VgcaBand, 0.08f);
         }
 
         using (var band = new SolidBrush(Theme.VgcaBand))
-            g.FillRectangle(band, 0, Height - 4, Width, 4);
+            g.FillRectangle(band, 0, Height - S(4), Width, S(4));
 
-        int pad = 14;
+        int pad = S(14);
         // Logo VGCA (trái)
         var vgca = Theme.VgcaLogo;
         int textX = pad;
         if (vgca != null)
         {
-            int h = Height - 24, w = (int)(vgca.Width * (h / (float)vgca.Height));
-            g.DrawImage(vgca, pad, 12, w, h);
-            textX = pad + w + 14;
+            int h = Math.Max(1, Height - S(24)), w = (int)(vgca.Width * (h / (float)vgca.Height));
+            g.DrawImage(vgca, pad, S(12), w, h);
+            textX = pad + w + S(14);
         }
 
         // Huy hiệu Ban Cơ yếu (phải)
@@ -53,17 +55,23 @@ internal sealed class VgcaHeader : Panel
         int rightLimit = Width - pad;
         if (coyeu != null)
         {
-            int h = Height - 14, w = (int)(coyeu.Width * (h / (float)coyeu.Height));
-            g.DrawImage(coyeu, Width - pad - w, 7, w, h);
-            rightLimit = Width - pad - w - 14;
+            int h = Math.Max(1, Height - S(14)), w = (int)(coyeu.Width * (h / (float)coyeu.Height));
+            g.DrawImage(coyeu, Width - pad - w, S(7), w, h);
+            rightLimit = Width - pad - w - S(14);
         }
 
         // Chữ hai dòng
-        var r1 = new Rectangle(textX, 14, Math.Max(10, rightLimit - textX), 28);
-        var r2 = new Rectangle(textX, 42, Math.Max(10, rightLimit - textX), 24);
-        TextRenderer.DrawText(g, "BAN CƠ YẾU CHÍNH PHỦ", Theme.F(15f, FontStyle.Bold), r1, Theme.VgcaBlue,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
-        TextRenderer.DrawText(g, "CỤC CHỨNG THỰC SỐ VÀ BẢO MẬT THÔNG TIN", Theme.F(13f, FontStyle.Bold), r2, Theme.VgcaBand,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        int textWidth = rightLimit - textX;
+        if (textWidth <= S(8)) return;
+        var r1 = new Rectangle(textX, S(14), textWidth, S(28));
+        var r2 = new Rectangle(textX, S(42), textWidth, S(24));
+        const string name1 = "BAN CƠ YẾU CHÍNH PHỦ";
+        const string name2 = "CỤC CHỨNG THỰC SỐ VÀ BẢO MẬT THÔNG TIN";
+        using var f1 = Theme.FitFont(g, name1, textWidth, 15f, FontStyle.Bold, 8f);
+        using var f2 = Theme.FitFont(g, name2, textWidth, 13f, FontStyle.Bold, 8f);
+        TextRenderer.DrawText(g, name1, f1, r1, Theme.VgcaBlue,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        TextRenderer.DrawText(g, name2, f2, r2, Theme.VgcaBand,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
     }
 }

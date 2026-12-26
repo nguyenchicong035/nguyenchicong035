@@ -35,7 +35,7 @@ mạng (navy – teal – vàng), có màn hình đăng nhập, quản lý tệp
 ```
 src/CA05.MaHoa.Core   Lõi mã hóa (AES-GCM, Argon2id), quét dung lượng, nhật ký, báo cáo – đa nền tảng, có kiểm thử
 src/CA05.MaHoa.App    Giao diện WinForms (đăng nhập, quản lý tệp, dọn dung lượng, lịch sử)
-tests                 36 bài kiểm thử tự động cho phần lõi
+tests                 Bài kiểm thử tự động cho phần lõi
 build/obfuscar.xml    Cấu hình làm rối mã
 .github/workflows     Tự động kiểm thử, đóng gói, làm rối, tự kiểm tra trên Windows và phát hành
 ```
@@ -51,10 +51,34 @@ dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=false -o dist/CA05_MaHoa
 ```
 
-Hoặc để GitHub Actions tự làm: **Releases → Draft a new release → tạo tag `v1.0.0`** (khớp `<Version>` trong
+Hoặc để GitHub Actions tự làm: **Releases → Draft a new release → tạo tag `v1.1.1`** (khớp `<Version>` trong
 `src/CA05.MaHoa.App/CA05.MaHoa.App.csproj`). Actions sẽ kiểm thử, đóng gói, làm rối mã, **chạy thử trên Windows**
-rồi gắn `CA05_MaHoa_v1.0.0.zip` vào bản phát hành.
+rồi gắn `CA05_MaHoa_v1.1.1.zip` vào bản phát hành.
 
 ## Cài đặt (người dùng)
 
 Tải `CA05_MaHoa_v*.zip` ở mục **Releases**, giải nén, chạy `CA05_MaHoa.exe`. Xem thêm `HUONG_DAN.txt`.
+
+
+## v1.1.1 – Điều chỉnh giao diện Windows 11
+
+Bản v1.1.1 được kiểm thử trước trên nhánh sửa lỗi. Khi hợp nhất vào main, GitHub Actions chỉ tạo bản phát hành v1.1.1 nếu các kiểm thử đạt và chưa có tag này; các phiên bản sau vẫn phát hành theo tag như trước.
+
+- Dùng chế độ DPI PerMonitorV2, co giãn theo màn hình; các thanh công cụ tự xuống dòng.
+- Hộp thoại đăng nhập, nhập mật khẩu và bàn phím ảo có bố cục co giãn. Cửa sổ nhỏ có vùng cuộn.
+- Các logo và biểu đồ tự điều chỉnh theo DPI. Không thay đổi lõi mã hóa hoặc định dạng .ca05enc.
+- Bản mới vẫn hoạt động ngoại tuyến; cập nhật thủ công qua mục Releases của kho này.
+
+### Kiểm tra trước khi phát hành trên Windows 11
+
+1. Trong Settings → System → Display, lần lượt thử Scale 100%, 125%, 150%, 175%, 200%.
+2. Mở app, thử đặt mật khẩu lần đầu và đăng nhập; kiểm tra hiện/ẩn mật khẩu và bàn phím ảo.
+3. Thu hẹp/phóng to cửa sổ, thử Snap và kéo sang màn hình có DPI khác. Kiểm tra các nút trên ba trang; cuộn khi cần.
+4. Mở hộp thoại mã hóa/giải mã; kiểm tra chữ ở hai tùy chọn nén/xóa, nút Hủy và Mã hóa/Giải mã.
+5. Mã hóa và giải mã một bản sao thử nghiệm (không xóa tệp gốc); so sánh kết quả với bản gốc.
+
+### Cập nhật từ phiên bản cũ
+
+Thoát CA05, tải gói phát hành mới ở Releases và giải nén vào thư mục mới, giữ bản cũ cho đến khi kiểm tra xong.
+Cấu hình đăng nhập và nhật ký nằm trong `%LOCALAPPDATA%\CA05_MaHoa` nên không xóa thư mục đó.
+Gói phải có tên phiên bản và tệp SHA-256 tương ứng. Không cần cài thêm .NET nếu dùng gói Windows tự chứa do GitHub Actions tạo.

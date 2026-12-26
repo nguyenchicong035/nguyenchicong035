@@ -49,3 +49,11 @@ Tác giả: Nguyễn Chí Công – Hotline 0333532607 – Email nguyenchicong03
    - Bàn phím ảo: bấm biểu tượng ⌨ cạnh ô mật khẩu để gõ bằng chuột, tránh keylogger.
    - Tiến trình hiện thêm tốc độ và thời gian còn lại.
    - Chống dò mật khẩu đăng nhập: sai 5 lần sẽ bị KHÓA TẠM (không xóa dữ liệu).
+
+
+9. GIAO DIỆN WINDOWS 11 (v1.1.1)
+   - Khi thay đổi Scale trong Settings > System > Display, giao diện tự co giãn.
+   - Nếu cửa sổ hẹp, thanh nút xuống dòng; cuộn vùng làm việc khi cần.
+   - Nếu cần cập nhật: thoát phần mềm, tải gói mới từ GitHub Releases, giải nén vào thư mục mới.
+     Giữ bản cũ đến khi đã kiểm tra bản mới; không xóa %LOCALAPPDATA%\CA05_MaHoa (cấu hình và nhật ký).
+   - Mã hóa/giải mã và định dạng tệp .ca05enc không thay đổi.

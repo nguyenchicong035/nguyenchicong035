@@ -16,6 +16,7 @@ internal sealed class PasswordPromptForm : Form
 
     public PasswordPromptForm(bool encrypt, int fileCount)
     {
+        DpiLayout.Begin(this);
         Text = encrypt ? "Đặt mật khẩu mã hóa" : "Nhập mật khẩu giải mã";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false; MinimizeBox = false;
@@ -24,7 +25,7 @@ internal sealed class PasswordPromptForm : Form
         Icon = Theme.AppIcon;
         Font = Theme.F(10f);
         int w = 460;
-        ClientSize = new Size(w, encrypt ? 384 : 220);
+        ClientSize = new Size(w, encrypt ? 426 : 220);
 
         var head = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = Theme.Navy };
         head.Controls.Add(new Label
@@ -45,7 +46,7 @@ internal sealed class PasswordPromptForm : Form
         if (encrypt)
         {
             _pw.AttachStrength(this, new Point(x, y), w - 48);
-            y += 24;
+            y += 32;
             Controls.Add(new Label { Text = "Nhập lại mật khẩu", Font = Theme.F(9f, FontStyle.Bold), AutoSize = true, Location = new Point(x, y), ForeColor = Theme.Text });
             y += 22;
             _confirm = new PasswordBox(w - 48) { Location = new Point(x, y) };
@@ -71,17 +72,21 @@ internal sealed class PasswordPromptForm : Form
             _compress = new CheckBox
             {
                 Text = "Nén trước khi mã hóa (giảm dung lượng – nên dùng cho tài liệu, không cần cho video/ảnh)",
-                AutoSize = true, Location = new Point(x, y), Font = Theme.F(9f), ForeColor = Theme.Text,
+                AutoSize = false, Size = new Size(w - 48, 46), Location = new Point(x, y),
+                CheckAlign = ContentAlignment.TopLeft, TextAlign = ContentAlignment.TopLeft,
+                Font = Theme.F(9f), ForeColor = Theme.Text,
             };
             Controls.Add(_compress);
-            y += 26;
+            y += 48;
             _shredOriginal = new CheckBox
             {
                 Text = "Xóa an toàn tệp gốc sau khi mã hóa (ghi đè nhiều lượt, khó khôi phục)",
-                AutoSize = true, Location = new Point(x, y), Font = Theme.F(9f), ForeColor = Theme.Bad,
+                AutoSize = false, Size = new Size(w - 48, 42), Location = new Point(x, y),
+                CheckAlign = ContentAlignment.TopLeft, TextAlign = ContentAlignment.TopLeft,
+                Font = Theme.F(9f), ForeColor = Theme.Bad,
             };
             Controls.Add(_shredOriginal);
-            y += 30;
+            y += 44;
         }
         else
         {
@@ -100,6 +105,7 @@ internal sealed class PasswordPromptForm : Form
 
         AcceptButton = ok;
         CancelButton = cancel;
+        DpiLayout.End(this);
         _pw.Text.Focus();
     }
 
