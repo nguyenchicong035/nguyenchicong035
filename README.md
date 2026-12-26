@@ -22,7 +22,7 @@ mạng (navy – teal – vàng), có màn hình đăng nhập, quản lý tệp
 - **AES-256-GCM** theo từng khối (STREAM): xác thực chống sửa đổi, chống cắt cụt, chống đảo thứ tự; mã hóa được tệp lớn.
 - Khóa dẫn xuất từ mật khẩu bằng **Argon2id** (chống dò mật khẩu).
 - **Không có cửa hậu**: quên mật khẩu là không mở lại được tệp. Tệp mã hóa mở được trên mọi máy nếu đúng mật khẩu.
-- Không kết nối mạng; không lưu mật khẩu hay nội dung tệp.
+- Chỉ kết nối mạng khi người dùng bấm **Cập nhật** để kiểm tra/tải bản phát hành từ GitHub; không gửi mật khẩu hay nội dung tệp.
 
 ## Chống dịch ngược / sao chép
 
@@ -51,9 +51,9 @@ dotnet test tests/CA05.MaHoa.Core.Tests/CA05.MaHoa.Core.Tests.csproj -c Release
 dotnet publish src/CA05.MaHoa.App/CA05.MaHoa.App.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=false -o dist/CA05_MaHoa
 ```
 
-Hoặc để GitHub Actions tự làm: **Releases → Draft a new release → tạo tag `v1.1.1`** (khớp `<Version>` trong
+Hoặc để GitHub Actions tự làm: **Releases → Draft a new release → tạo tag `v1.2.0`** (khớp `<Version>` trong
 `src/CA05.MaHoa.App/CA05.MaHoa.App.csproj`). Actions sẽ kiểm thử, đóng gói, làm rối mã, **chạy thử trên Windows**
-rồi gắn `CA05_MaHoa_v1.1.1.zip` vào bản phát hành.
+rồi gắn `CA05_MaHoa_v1.2.0.zip` vào bản phát hành.
 
 ## Cài đặt (người dùng)
 
@@ -82,3 +82,11 @@ Bản v1.1.1 được kiểm thử trước trên nhánh sửa lỗi. Khi hợp 
 Thoát CA05, tải gói phát hành mới ở Releases và giải nén vào thư mục mới, giữ bản cũ cho đến khi kiểm tra xong.
 Cấu hình đăng nhập và nhật ký nằm trong `%LOCALAPPDATA%\CA05_MaHoa` nên không xóa thư mục đó.
 Gói phải có tên phiên bản và tệp SHA-256 tương ứng. Không cần cài thêm .NET nếu dùng gói Windows tự chứa do GitHub Actions tạo.
+
+## Cập nhật trong ứng dụng (từ v1.2.0)
+
+Bấm **Cập nhật** trên thanh trên cùng. Ứng dụng chỉ kiểm tra GitHub Releases khi bạn bấm nút; nếu có bản mới, bấm **Tải bản mới** để lưu ZIP vào Downloads. Gói ZIP chỉ được giữ lại nếu mã SHA-256 khớp tệp `.sha256` của bản phát hành. Nếu mất mạng, có thể mở **Trang phát hành** để tải thủ công.
+
+Thoát ứng dụng, giải nén gói mới vào **thư mục mới** rồi chạy bản mới. Giữ thư mục cũ cho đến khi kiểm tra xong. Không xóa `%LOCALAPPDATA%\CA05_MaHoa` (mật khẩu đăng nhập và nhật ký). Ứng dụng không tự cài đặt/ghi đè tệp đang chạy hoặc sửa tệp mã hóa. Chỉ tải bản phát hành Windows x64 có đủ ZIP và checksum từ kho chính thức.
+
+Trên Windows 10/11, thanh công cụ tự xuống dòng khi cửa sổ hẹp hoặc DPI cao; vùng trang có thể cuộn để các nút và danh sách vẫn sử dụng được.

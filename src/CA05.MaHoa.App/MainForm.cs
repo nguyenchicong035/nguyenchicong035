@@ -78,7 +78,11 @@ internal sealed class MainForm : Form
         title.Controls.Add(new Label { Text = "CA05 MÃ HÓA", Font = Theme.F(14f, FontStyle.Bold), ForeColor = Color.White, AutoSize = true, Location = new Point(46, 4), BackColor = Theme.Navy });
         title.Controls.Add(new Label { Text = "Mã hóa tệp đầu cuối · AES-256-GCM", Font = Theme.F(8.5f), ForeColor = Color.FromArgb(201, 216, 227), AutoSize = true, Location = new Point(48, 28), BackColor = Theme.Navy });
         flow.Controls.Add(title);
+        flow.SizeChanged += (_, _) => title.Width = Math.Min(DpiLayout.Px(this, 320),
+            Math.Max(DpiLayout.Px(this, 240), flow.ClientSize.Width - flow.Padding.Horizontal));
 
+        var update = ThemeButton.Make("↻ Cập nhật", Theme.Teal, Theme.TealDark, 115, 36);
+        update.Click += (_, _) => { using var dialog = new UpdateDialog(); dialog.ShowDialog(this); };
         var lockBtn = ThemeButton.Make("🔒 Khóa", Theme.Red, Theme.FromHex("#B5372C"), 92, 36);
         lockBtn.Click += (_, _) => LockApp();
         var chg = ThemeButton.Make("Đổi mật khẩu", Theme.Teal, Theme.TealDark, 120, 36);
@@ -89,7 +93,7 @@ internal sealed class MainForm : Form
         var shell = ThemeButton.Make(ShellIntegration.IsInstalled() ? "✓ Menu chuột phải" : "Menu chuột phải", Theme.Navy, Theme.NavyDark, 160, 36);
         shell.FlatAppearance.BorderColor = Color.White; shell.FlatAppearance.BorderSize = 1;
         shell.Click += (_, _) => ToggleShell(shell);
-        foreach (var b in new[] { shell, gen, chg, lockBtn })
+        foreach (var b in new[] { update, shell, gen, chg, lockBtn })
         {
             b.Margin = new Padding(0, 6, 6, 6);
             flow.Controls.Add(b);

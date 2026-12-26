@@ -57,3 +57,11 @@ Tác giả: Nguyễn Chí Công – Hotline 0333532607 – Email nguyenchicong03
    - Nếu cần cập nhật: thoát phần mềm, tải gói mới từ GitHub Releases, giải nén vào thư mục mới.
      Giữ bản cũ đến khi đã kiểm tra bản mới; không xóa %LOCALAPPDATA%\CA05_MaHoa (cấu hình và nhật ký).
    - Mã hóa/giải mã và định dạng tệp .ca05enc không thay đổi.
+
+10. CẬP NHẬT (v1.2.0)
+   - Bấm "Cập nhật" trên thanh công cụ; phần mềm kiểm tra bản phát hành GitHub khi bạn yêu cầu.
+   - Nếu có bản mới, bấm "Tải bản mới". ZIP được lưu trong Downloads sau khi xác minh SHA-256.
+   - Thoát phần mềm, giải nén gói mới vào thư mục khác rồi chạy bản mới. Giữ bản cũ
+     đến khi kiểm tra xong; không xóa %LOCALAPPDATA%\CA05_MaHoa.
+   - Nếu không có mạng, thử lại sau hoặc bấm "Trang phát hành" để tải thủ công.
+   - Giao diện hỗ trợ Windows 10/11 và co giãn theo độ phân giải, mức Scale của Windows.

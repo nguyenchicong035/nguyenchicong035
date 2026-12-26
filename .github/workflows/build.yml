@@ -1,7 +1,7 @@
 name: Build & Release
 
 # Kiểm thử, đóng gói CA05 Mã hóa (chạy không cần cài .NET), làm rối mã chính, tự kiểm tra trên Windows,
-# rồi phát hành. Phát hành: Releases -> Draft a new release -> tạo tag v1.1.1 (khớp <Version> trong csproj).
+# rồi phát hành. Phát hành: Releases -> Draft a new release -> tạo tag khớp <Version> trong csproj.
 
 on:
   push:
