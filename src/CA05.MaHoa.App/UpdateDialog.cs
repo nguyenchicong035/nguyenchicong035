@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using CA05.MaHoa.Core;
 
@@ -75,7 +76,7 @@ internal sealed class UpdateDialog : Form
         _message.Text = "Đang tải và xác minh SHA-256…";
         try
         {
-            string downloads = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            string downloads = GetDownloadsDirectory();
             string path = await ReleaseUpdates.DownloadAsync(_client, _release, downloads, _closing.Token);
             _message.Text = "Đã tải và xác minh gói cập nhật. Thoát CA05, giải nén vào thư mục mới rồi chạy bản mới. Giữ bản cũ đến khi kiểm tra xong.";
             if (Ui.Ask(this, "Đã tải gói vào Downloads:\n" + path + "\n\nMở thư mục chứa gói cập nhật?"))
@@ -88,6 +89,20 @@ internal sealed class UpdateDialog : Form
             _download.Enabled = true;
         }
     }
+
+    private static string GetDownloadsDirectory()
+    {
+        var folderId = new Guid("374DE290-123F-4565-9164-39C4925E467B");
+        if (SHGetKnownFolderPath(in folderId, 0, IntPtr.Zero, out var path) == 0)
+        {
+            try { return Marshal.PtrToStringUni(path)!; }
+            finally { Marshal.FreeCoTaskMem(path); }
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHGetKnownFolderPath(in Guid folderId, uint flags, IntPtr token, out IntPtr path);
 
     private void OpenReleases()
     {

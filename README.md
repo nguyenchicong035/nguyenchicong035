@@ -85,7 +85,7 @@ Gói phải có tên phiên bản và tệp SHA-256 tương ứng. Không cần 
 
 ## Cập nhật trong ứng dụng (từ v1.2.0)
 
-Bấm **Cập nhật** trên thanh trên cùng. Ứng dụng chỉ kiểm tra GitHub Releases khi bạn bấm nút; nếu có bản mới, bấm **Tải bản mới** để lưu ZIP vào Downloads. Gói ZIP chỉ được giữ lại nếu mã SHA-256 khớp tệp `.sha256` của bản phát hành. Nếu mất mạng, có thể mở **Trang phát hành** để tải thủ công.
+Bấm **Cập nhật** trên thanh trên cùng. Ứng dụng chỉ kiểm tra GitHub Releases khi bạn bấm nút; nếu có bản mới, bấm **Tải bản mới** để lưu ZIP vào Downloads. Gói ZIP chỉ được giữ lại nếu mã SHA-256 khớp tệp `.sha256` của bản phát hành; tệp đã có trong Downloads không bị ghi đè. Nếu mất mạng, có thể mở **Trang phát hành** để tải thủ công.
 
 Thoát ứng dụng, giải nén gói mới vào **thư mục mới** rồi chạy bản mới. Giữ thư mục cũ cho đến khi kiểm tra xong. Không xóa `%LOCALAPPDATA%\CA05_MaHoa` (mật khẩu đăng nhập và nhật ký). Ứng dụng không tự cài đặt/ghi đè tệp đang chạy hoặc sửa tệp mã hóa. Chỉ tải bản phát hành Windows x64 có đủ ZIP và checksum từ kho chính thức.
 
