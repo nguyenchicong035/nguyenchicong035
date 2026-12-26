@@ -87,8 +87,17 @@ public static class ReleaseUpdates
                 if (!CryptographicOperations.FixedTimeEquals(sha.Hash!, Convert.FromHexString(expected)))
                     throw new InvalidDataException("Mã SHA-256 không khớp; đã hủy tải xuống.");
             }
-            File.Move(temp, destination, overwrite: true);
-            return destination;
+            for (int copy = 0; ; copy++)
+            {
+                string candidate = copy == 0 ? destination : Path.Combine(directory,
+                    Path.GetFileNameWithoutExtension(release.ArchiveName) + $" ({copy}).zip");
+                try
+                {
+                    File.Move(temp, candidate);
+                    return candidate;
+                }
+                catch (IOException) when (File.Exists(candidate)) { }
+            }
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }

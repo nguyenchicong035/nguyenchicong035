@@ -59,6 +59,28 @@ public class ReleaseUpdatesTests
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
 
+    [Fact]
+    public async Task DownloadDoesNotOverwriteExistingArchive()
+    {
+        byte[] archive = Encoding.UTF8.GetBytes("new package");
+        string digest = Convert.ToHexString(SHA256.HashData(archive));
+        using var client = Client(uri => uri.AbsolutePath.EndsWith(".sha256") ? digest : archive);
+        string dir = Path.Combine(Path.GetTempPath(), "ca05-update-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string original = Path.Combine(dir, Name);
+            await File.WriteAllTextAsync(original, "previous download");
+            var release = new ReleaseUpdates.Release(new Version(1, 2, 0), Base + "/tag/v1.2.0",
+                Base + "/download/v1.2.0/" + Name, Base + "/download/v1.2.0/" + Name + ".sha256", Name);
+            string path = await ReleaseUpdates.DownloadAsync(client, release, dir);
+            Assert.NotEqual(original, path);
+            Assert.Equal("previous download", await File.ReadAllTextAsync(original));
+            Assert.Equal(archive, await File.ReadAllBytesAsync(path));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     private static HttpClient Client(Func<Uri, object> response) => new(new StubHandler(response));
 
     private sealed class StubHandler(Func<Uri, object> response) : HttpMessageHandler
